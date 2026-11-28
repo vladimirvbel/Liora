@@ -12,9 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.losindomables.liora.ui.theme.LioraBlack
 import com.losindomables.liora.ui.theme.LioraRose
 
 /**
@@ -28,8 +27,7 @@ fun LioraPrimaryButton(
     isLoading: Boolean = false,
     enabled: Boolean = true
 ) {
-    val isDark = isSystemInDarkTheme()
-    val textColor = if (isDark) Color(0xFF1E1D1D) else Color.White
+    val textColor = LioraBlack
     
     Button(
         onClick = onClick,
@@ -51,7 +49,7 @@ fun LioraPrimaryButton(
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
-                color = Color.White,
+                color = textColor,
                 strokeWidth = 2.dp
             )
         } else {
