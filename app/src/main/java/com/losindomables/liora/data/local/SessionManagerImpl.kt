@@ -66,7 +66,12 @@ class SessionManagerImpl(context: Context) : SessionManager {
 
     override suspend fun clearSession() {
         withContext(Dispatchers.IO) {
-            sharedPreferences.edit().clear().apply()
+            // BUG CONOCIDO DE EncryptedSharedPreferences: .clear() a veces no dispara los listeners.
+            // Solución: remover las llaves de forma explícita.
+            sharedPreferences.edit()
+                .remove(KEY_TOKEN)
+                .remove(KEY_ROLE)
+                .apply()
         }
     }
 
