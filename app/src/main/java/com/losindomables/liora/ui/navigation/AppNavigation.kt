@@ -70,7 +70,18 @@ fun AppNavigation(
     val sessionState by sessionFlow.collectAsState(initial = SessionState.Loading)
     val currentRole = (sessionState as? SessionState.LoggedIn)?.role
 
-    LaunchedEffect(sessionState) {
+    // Mantenemos el splash activo un tiempo mínimo para que la animación se aprecie
+    val isSplashFinished = remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        // 2000 ms (2 segundos) es ideal: permite que el ciclo de la aguja y el hilo se repita unas 3 veces.
+        kotlinx.coroutines.delay(2000L)
+        isSplashFinished.value = true
+    }
+
+    LaunchedEffect(sessionState, isSplashFinished.value) {
+        if (!isSplashFinished.value) return@LaunchedEffect
+
         when (val state = sessionState) {
             SessionState.Loading -> Unit // se queda en el splash
             is SessionState.LoggedIn -> {
