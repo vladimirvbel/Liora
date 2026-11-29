@@ -79,7 +79,8 @@ fun AppNavigation(
             }
             SessionState.LoggedOut -> {
                 val route = navController.currentDestination?.route
-                if (route != null && route != AuthRoutes.LOGIN && route != AuthRoutes.REGISTER) {
+                // Siempre redirige a LOGIN si está deslogueado y no está ni en Login ni en Registro
+                if (route != AuthRoutes.LOGIN && route != AuthRoutes.REGISTER) {
                     navController.goToRoleHomeOrLogin(null)
                 }
             }
