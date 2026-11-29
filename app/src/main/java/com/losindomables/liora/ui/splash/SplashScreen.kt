@@ -1,23 +1,30 @@
 package com.losindomables.liora.ui.splash
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.losindomables.liora.ui.components.LioraLogo
+import com.losindomables.liora.ui.components.SewingLoadingAnimation
 
 @Composable
 fun SplashScreen() {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // En lugar de texto, usamos el componente LioraLogo que ya existe en el proyecto
         LioraLogo()
+        Spacer(modifier = Modifier.height(48.dp))
+        SewingLoadingAnimation()
     }
 }
