@@ -35,7 +35,9 @@ fun LioraPrimaryButton(
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = LioraRose,
-            contentColor = textColor
+            contentColor = textColor,
+            disabledContainerColor = LioraRose,
+            disabledContentColor = textColor
         ),
         modifier = modifier
             .fillMaxWidth()

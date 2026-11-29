@@ -32,7 +32,8 @@ class SessionManagerImpl(context: Context) : SessionManager {
 
     override val token: Flow<String?> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
-            if (key == KEY_TOKEN) {
+            // Cuando se hace un clear(), SharedPreferences emite un key nulo.
+            if (key == KEY_TOKEN || key == null) {
                 trySend(prefs.getString(KEY_TOKEN, null))
             }
         }
@@ -44,7 +45,8 @@ class SessionManagerImpl(context: Context) : SessionManager {
 
     override val role: Flow<String?> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
-            if (key == KEY_ROLE) {
+            // Cuando se hace un clear(), SharedPreferences emite un key nulo.
+            if (key == KEY_ROLE || key == null) {
                 trySend(prefs.getString(KEY_ROLE, null))
             }
         }
@@ -64,7 +66,12 @@ class SessionManagerImpl(context: Context) : SessionManager {
 
     override suspend fun clearSession() {
         withContext(Dispatchers.IO) {
-            sharedPreferences.edit().clear().apply()
+            // BUG CONOCIDO DE EncryptedSharedPreferences: .clear() a veces no dispara los listeners.
+            // Solución: remover las llaves de forma explícita.
+            sharedPreferences.edit()
+                .remove(KEY_TOKEN)
+                .remove(KEY_ROLE)
+                .apply()
         }
     }
 

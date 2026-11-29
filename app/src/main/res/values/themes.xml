@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Base application theme. -->
+    <style name="Theme.Liora" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Establece el fondo base por defecto antes de Compose -->
+        <item name="android:windowBackground">@color/liora_coral</item>
+    </style>
 
-    <style name="Theme.Liora" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Theme para el Splash Screen nativo -->
+    <style name="Theme.Liora.Splash" parent="Theme.SplashScreen">
+        <!-- El color de fondo del splash nativo -->
+        <item name="windowSplashScreenBackground">@color/liora_coral</item>
+        <!-- Qué tema se debe cargar DESPUÉS del splash nativo -->
+        <item name="postSplashScreenTheme">@style/Theme.Liora</item>
+    </style>
 </resources>

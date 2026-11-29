@@ -1,38 +1,51 @@
 package com.losindomables.liora.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.losindomables.liora.domain.model.AuthSession
+import com.losindomables.liora.domain.model.Role
 import com.losindomables.liora.domain.repository.AuthRepository
+import com.losindomables.liora.ui.admin.AdminDashboardScreen
 import com.losindomables.liora.ui.auth.AuthViewModel
 import com.losindomables.liora.ui.auth.LoginScreen
 import com.losindomables.liora.ui.auth.RegisterScreen
-import com.losindomables.liora.ui.components.LioraPrimaryButton
+import com.losindomables.liora.ui.home.CustomerHomeScreen
+import com.losindomables.liora.ui.seller.SellerDashboardScreen
+import com.losindomables.liora.ui.splash.SplashScreen
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 object AuthRoutes {
+    const val SPLASH = "splash"
     const val LOGIN = "login"
     const val REGISTER = "register"
-    const val HOME = "home"
+    const val CUSTOMER_HOME = "customer_home"
+    const val SELLER_DASHBOARD = "seller_dashboard"
+    const val ADMIN_DASHBOARD = "admin_dashboard"
+}
+
+/** Único lugar donde se decide el destino por rol. Sin `else`: si agregan un rol, no compila hasta mapearlo. */
+fun Role.homeRoute(): String = when (this) {
+    Role.CLIENTE -> AuthRoutes.CUSTOMER_HOME
+    Role.VENDEDOR -> AuthRoutes.SELLER_DASHBOARD
+    Role.ADMIN -> AuthRoutes.ADMIN_DASHBOARD
+}
+
+private fun NavHostController.goToRoleHomeOrLogin(role: Role?) {
+    navigate(role?.homeRoute() ?: AuthRoutes.LOGIN) {
+        popUpTo(0) { inclusive = true }
+        launchSingleTop = true
+    }
 }
 
 @Composable
@@ -42,33 +55,58 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController(),
     onAuthSuccess: () -> Unit = {},
 ) {
-    val activeSession by authRepository.activeSession.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
-
     val authViewModel: AuthViewModel = viewModel(
         factory = AuthViewModel.Factory(authRepository),
     )
-
     val uiState by authViewModel.uiState.collectAsState()
 
-    // Basamos la navegacion SOLO en la sesion persistida localmente.
-    // Esto evita colisiones (recomposition loops) con el uiState.session del ViewModel
-    LaunchedEffect(activeSession) {
-        if (activeSession != null) {
-            onAuthSuccess()
-            navController.navigate(AuthRoutes.HOME) {
-                // Borra todo el historial previo
-                popUpTo(0) { inclusive = true }
-                launchSingleTop = true
+    val sessionFlow = remember(authRepository) {
+        authRepository.activeSession.map<AuthSession?, SessionState> { session ->
+            if (session == null) SessionState.LoggedOut else SessionState.LoggedIn(session.role)
+        }
+    }
+    
+    val sessionState by sessionFlow.collectAsState(initial = SessionState.Loading)
+    val currentRole = (sessionState as? SessionState.LoggedIn)?.role
+
+    // Mantenemos el splash activo un tiempo mínimo para que la animación se aprecie
+    val isSplashFinished = remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        // 2000 ms (2 segundos) es ideal: permite que el ciclo de la aguja y el hilo se repita unas 3 veces.
+        kotlinx.coroutines.delay(2000L)
+        isSplashFinished.value = true
+    }
+
+    LaunchedEffect(sessionState, isSplashFinished.value) {
+        if (!isSplashFinished.value) return@LaunchedEffect
+
+        when (val state = sessionState) {
+            SessionState.Loading -> Unit // se queda en el splash
+            is SessionState.LoggedIn -> {
+                onAuthSuccess()
+                navController.goToRoleHomeOrLogin(state.role)
+            }
+            SessionState.LoggedOut -> {
+                val route = navController.currentDestination?.route
+                // Siempre redirige a LOGIN si está deslogueado y no está ni en Login ni en Registro
+                if (route != AuthRoutes.LOGIN && route != AuthRoutes.REGISTER) {
+                    navController.goToRoleHomeOrLogin(null)
+                }
             }
         }
     }
 
     NavHost(
         navController = navController,
-        startDestination = AuthRoutes.LOGIN,
+        startDestination = AuthRoutes.SPLASH,
         modifier = modifier
     ) {
+        composable(AuthRoutes.SPLASH) { 
+            SplashScreen() 
+        }
+        
         composable(AuthRoutes.LOGIN) {
             LoginScreen(
                 uiState = uiState,
@@ -98,52 +136,23 @@ fun AppNavigation(
             )
         }
 
-        composable(AuthRoutes.HOME) {
-            HomeScreen(
-                role = activeSession?.role?.name ?: uiState.session?.role?.name ?: "CLIENTE",
-                onLogoutClick = {
-                    scope.launch {
-                        authRepository.logout()
-                        navController.navigate(AuthRoutes.LOGIN) {
-                            popUpTo(AuthRoutes.HOME) { inclusive = true }
-                        }
-                    }
-                }
-            )
-        }
-    }
-}
+        val logout: () -> Unit = { scope.launch { authRepository.logout() } }
+        val onDenied = { navController.goToRoleHomeOrLogin(currentRole) }
 
-@Composable
-private fun HomeScreen(
-    role: String,
-    onLogoutClick: () -> Unit
-) {
-    Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "¡Bienvenido a Liora!",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Rol de usuario: $role",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-            LioraPrimaryButton(
-                text = "Cerrar Sesión",
-                onClick = onLogoutClick
-            )
+        composable(AuthRoutes.CUSTOMER_HOME) {
+            RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
+                CustomerHomeScreen(onLogoutClick = logout)
+            }
+        }
+        composable(AuthRoutes.SELLER_DASHBOARD) {
+            RoleGuard(setOf(Role.VENDEDOR), currentRole, onDenied) {
+                SellerDashboardScreen(onLogoutClick = logout)
+            }
+        }
+        composable(AuthRoutes.ADMIN_DASHBOARD) {
+            RoleGuard(setOf(Role.ADMIN), currentRole, onDenied) {
+                AdminDashboardScreen(onLogoutClick = logout)
+            }
         }
     }
 }
