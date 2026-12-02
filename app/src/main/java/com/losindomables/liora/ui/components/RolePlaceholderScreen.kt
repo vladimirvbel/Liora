@@ -15,7 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun RolePlaceholderScreen(title: String, subtitle: String, onLogoutClick: () -> Unit) {
+fun RolePlaceholderScreen(
+    title: String, 
+    subtitle: String, 
+    onLogoutClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit = {}
+) {
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
         Column(
             modifier = Modifier
@@ -37,7 +42,12 @@ fun RolePlaceholderScreen(title: String, subtitle: String, onLogoutClick: () -> 
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.height(32.dp))
-            LioraPrimaryButton(text = "Cerrar Sesión", onClick = onLogoutClick)
+            content()
+            
+            if (onLogoutClick != null) {
+                Spacer(Modifier.height(16.dp))
+                LioraPrimaryButton(text = "Cerrar Sesión", onClick = onLogoutClick)
+            }
         }
     }
 }
