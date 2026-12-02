@@ -1,7 +1,9 @@
 package com.losindomables.liora.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -13,12 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
 data class BottomNavItem(
     val title: String,
-    val icon: ImageVector,
+    val iconResId: Int, // Cambiado de ImageVector a Int (Recurso Drawable)
     val route: String
 )
 
@@ -28,6 +31,8 @@ fun LioraBottomBar(
     currentRoute: String?,
     onItemClick: (String) -> Unit
 ) {
+    val isDark = isSystemInDarkTheme()
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -44,10 +49,20 @@ fun LioraBottomBar(
             items.forEach { item ->
                 val isSelected = currentRoute == item.route
                 
+                // Colores adaptativos según el diseño de Figma
+                val strokeColor = Color(0xFFE49F9F) // Rosado más oscuro para el borde
+                
+                val contentColor = if (isSelected) {
+                    Color.White // Pasa a blanco cuando está onpush
+                } else {
+                    if (isDark) Color(0xFFAAAAAA) else Color(0xFF9F9F9F) // Gris en default (adaptado claro/oscuro)
+                }
+
                 val itemModifier = if (isSelected) {
                     Modifier
-                        .shadow(4.dp, RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
+                        .shadow(4.dp, RoundedCornerShape(16.dp)) // Dropshadow de 4px
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)) // Fondo píldora
+                        .border(2.dp, strokeColor, RoundedCornerShape(16.dp)) // Stroke rosado más oscuro
                 } else {
                     Modifier.clip(RoundedCornerShape(16.dp))
                 }
@@ -63,15 +78,15 @@ fun LioraBottomBar(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            imageVector = item.icon,
+                            painter = painterResource(id = item.iconResId),
                             contentDescription = item.title,
-                            tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = contentColor
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = contentColor
                         )
                     }
                 }

@@ -1,12 +1,6 @@
 package com.losindomables.liora.ui.home
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PlayCircleOutline
-import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.losindomables.liora.R
 import com.losindomables.liora.ui.components.BottomNavItem
 import com.losindomables.liora.ui.components.LioraBottomBar
 import com.losindomables.liora.ui.components.LioraPrimaryButton
@@ -28,11 +23,11 @@ fun CustomerHomeScreen(onLogoutClick: () -> Unit) {
     val currentRoute = navBackStackEntry?.destination?.route
 
     val navItems = listOf(
-        BottomNavItem("Inicio", Icons.Outlined.Home, AppRoutes.CUSTOMER_START),
-        BottomNavItem("Cursos", Icons.Outlined.PlayCircleOutline, AppRoutes.COURSES),
-        BottomNavItem("Tienda", Icons.Outlined.ShoppingCart, AppRoutes.CATALOG),
-        BottomNavItem("Pedidos", Icons.AutoMirrored.Outlined.Assignment, AppRoutes.ORDERS),
-        BottomNavItem("Perfil", Icons.Outlined.Person, AppRoutes.PROFILE)
+        BottomNavItem("Inicio", R.drawable.icon_home, AppRoutes.CUSTOMER_START),
+        BottomNavItem("Cursos", R.drawable.icon_course, AppRoutes.COURSES),
+        BottomNavItem("Tienda", R.drawable.icon_shop, AppRoutes.CATALOG),
+        BottomNavItem("Pedidos", R.drawable.icon_orders, AppRoutes.ORDERS),
+        BottomNavItem("Perfil", R.drawable.icon_profile, AppRoutes.PROFILE)
     )
 
     Scaffold(
