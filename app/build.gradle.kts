@@ -70,4 +70,9 @@ dependencies {
     // Tests (MockWebServer y Coroutines)
     testImplementation(libs.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    implementation(libs.coil.compose)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+    implementation(libs.androidx.compose.material.icons.extended)
 }

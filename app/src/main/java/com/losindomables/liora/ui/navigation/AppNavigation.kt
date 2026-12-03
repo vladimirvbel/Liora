@@ -34,6 +34,22 @@ object AuthRoutes {
     const val ADMIN_DASHBOARD = "admin_dashboard"
 }
 
+object AppRoutes {
+    const val CUSTOMER_START = "customer_start"
+    const val CATALOG = "catalog"
+    const val PRODUCT_DETAIL = "product/{id}"
+    const val COURSES = "courses"
+    const val LESSON_DETAIL = "lessons/{courseId}"
+    const val ORDERS = "orders"
+    const val PROFILE = "profile"
+
+    const val SELLER_NEW_PRODUCT = "seller_new_product"
+    const val SELLER_NEW_COURSE = "seller_new_course"
+
+    fun productDetail(id: String) = "product/$id"
+    fun lessonDetail(courseId: String) = "lessons/$courseId"
+}
+
 /** Único lugar donde se decide el destino por rol. Sin `else`: si agregan un rol, no compila hasta mapearlo. */
 fun Role.homeRoute(): String = when (this) {
     Role.CLIENTE -> AuthRoutes.CUSTOMER_HOME
@@ -145,13 +161,36 @@ fun AppNavigation(
             }
         }
         composable(AuthRoutes.SELLER_DASHBOARD) {
-            RoleGuard(setOf(Role.VENDEDOR), currentRole, onDenied) {
-                SellerDashboardScreen(onLogoutClick = logout)
+            RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
+                SellerDashboardScreen(
+                    onLogoutClick = logout,
+                    onNavigateToNewProduct = { navController.navigate(AppRoutes.SELLER_NEW_PRODUCT) },
+                    onNavigateToNewCourse = { navController.navigate(AppRoutes.SELLER_NEW_COURSE) }
+                )
             }
         }
         composable(AuthRoutes.ADMIN_DASHBOARD) {
             RoleGuard(setOf(Role.ADMIN), currentRole, onDenied) {
                 AdminDashboardScreen(onLogoutClick = logout)
+            }
+        }
+        
+        // Rutas secundarias del vendedor
+        composable(AppRoutes.SELLER_NEW_PRODUCT) {
+            RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
+                com.losindomables.liora.ui.components.RolePlaceholderScreen(
+                    title = "Nuevo Producto", 
+                    subtitle = "Formulario de prenda (Issue #29)"
+                )
+            }
+        }
+
+        composable(AppRoutes.SELLER_NEW_COURSE) {
+            RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
+                com.losindomables.liora.ui.components.RolePlaceholderScreen(
+                    title = "Nuevo Curso", 
+                    subtitle = "Formulario de curso (Issue #29)"
+                )
             }
         }
     }
