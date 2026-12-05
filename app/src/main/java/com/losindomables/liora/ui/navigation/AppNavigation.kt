@@ -62,15 +62,13 @@ object AppRoutes {
 
 /** Único lugar donde se decide el destino por rol. Sin `else`: si agregan un rol, no compila hasta mapearlo. */
 fun Role.homeRoute(): String = when (this) {
-    Role.CLIENTE -> AuthRoutes.CUSTOMER_HOME // Cambiaremos temporalmente al CATALOGO en AppNavigation
+    Role.CLIENTE -> AuthRoutes.CUSTOMER_HOME
     Role.VENDEDOR -> AuthRoutes.SELLER_DASHBOARD
     Role.ADMIN -> AuthRoutes.ADMIN_DASHBOARD
 }
 
 private fun NavHostController.goToRoleHomeOrLogin(role: Role?) {
-    // Si es cliente, llevarlo directo al catálogo como prueba, sino, usar homeRoute()
-    val route = if (role == Role.CLIENTE) AppRoutes.CATALOG else role?.homeRoute() ?: AuthRoutes.LOGIN
-    navigate(route) {
+    navigate(role?.homeRoute() ?: AuthRoutes.LOGIN) {
         popUpTo(0) { inclusive = true }
         launchSingleTop = true
     }
@@ -194,19 +192,14 @@ fun AppNavigation(
 
         composable(AuthRoutes.CUSTOMER_HOME) {
             RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
-                CustomerHomeScreen(onLogoutClick = logout)
-            }
-        }
-
-        composable(AppRoutes.CATALOG) {
-            RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
-                val catalogViewModel: CatalogViewModel = viewModel(
-                    factory = CatalogViewModelFactory(productRepository)
-                )
-                CatalogScreen(
-                    viewModel = catalogViewModel,
-                    onProductClick = { productId ->
+                CustomerHomeScreen(
+                    productRepository = productRepository,
+                    onLogoutClick = logout,
+                    onNavigateToProduct = { productId ->
                         navController.navigate(AppRoutes.productDetail(productId))
+                    },
+                    onNavigateToLesson = { lessonId ->
+                        navController.navigate(AppRoutes.lessonDetail(lessonId))
                     }
                 )
             }
