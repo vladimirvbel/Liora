@@ -7,11 +7,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.losindomables.liora.catalog.data.ProductRepository
 import com.losindomables.liora.domain.model.AuthSession
 import com.losindomables.liora.domain.model.Role
 import com.losindomables.liora.domain.repository.AuthRepository
@@ -19,6 +25,10 @@ import com.losindomables.liora.ui.admin.AdminDashboardScreen
 import com.losindomables.liora.ui.auth.AuthViewModel
 import com.losindomables.liora.ui.auth.LoginScreen
 import com.losindomables.liora.ui.auth.RegisterScreen
+import com.losindomables.liora.ui.catalog.CatalogScreen
+import com.losindomables.liora.ui.catalog.CatalogViewModel
+import com.losindomables.liora.ui.catalog.ProductDetailScreen
+import com.losindomables.liora.ui.catalog.ProductDetailViewModel
 import com.losindomables.liora.ui.home.CustomerHomeScreen
 import com.losindomables.liora.ui.seller.SellerDashboardScreen
 import com.losindomables.liora.ui.splash.SplashScreen
@@ -37,7 +47,7 @@ object AuthRoutes {
 object AppRoutes {
     const val CUSTOMER_START = "customer_start"
     const val CATALOG = "catalog"
-    const val PRODUCT_DETAIL = "product/{id}"
+    const val PRODUCT_DETAIL = "product/{productId}" // Se usa productId aquí
     const val COURSES = "courses"
     const val LESSON_DETAIL = "lessons/{courseId}"
     const val ORDERS = "orders"
@@ -46,7 +56,7 @@ object AppRoutes {
     const val SELLER_NEW_PRODUCT = "seller_new_product"
     const val SELLER_NEW_COURSE = "seller_new_course"
 
-    fun productDetail(id: String) = "product/$id"
+    fun productDetail(productId: Long) = "product/$productId"
     fun lessonDetail(courseId: String) = "lessons/$courseId"
 }
 
@@ -64,9 +74,34 @@ private fun NavHostController.goToRoleHomeOrLogin(role: Role?) {
     }
 }
 
+// Factories para inyectar repositorios a los ViewModels del Catálogo
+class CatalogViewModelFactory(private val repository: ProductRepository) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(CatalogViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return CatalogViewModel(repository) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}
+
+class ProductDetailViewModelFactory(
+    private val repository: ProductRepository,
+    private val savedStateHandle: SavedStateHandle
+) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(ProductDetailViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return ProductDetailViewModel(savedStateHandle, repository) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}
+
 @Composable
 fun AppNavigation(
     authRepository: AuthRepository,
+    productRepository: ProductRepository,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     onAuthSuccess: () -> Unit = {},
@@ -157,9 +192,39 @@ fun AppNavigation(
 
         composable(AuthRoutes.CUSTOMER_HOME) {
             RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
-                CustomerHomeScreen(onLogoutClick = logout)
+                CustomerHomeScreen(
+                    productRepository = productRepository,
+                    onLogoutClick = logout,
+                    onNavigateToProduct = { productId ->
+                        navController.navigate(AppRoutes.productDetail(productId))
+                    },
+                    onNavigateToLesson = { lessonId ->
+                        navController.navigate(AppRoutes.lessonDetail(lessonId))
+                    }
+                )
             }
         }
+
+        composable(
+            route = AppRoutes.PRODUCT_DETAIL,
+            arguments = listOf(navArgument("productId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
+                // Instanciar SavedStateHandle aquí
+                val savedStateHandle = SavedStateHandle(
+                    mapOf("productId" to backStackEntry.arguments?.getLong("productId"))
+                )
+                val productDetailViewModel: ProductDetailViewModel = viewModel(
+                    factory = ProductDetailViewModelFactory(productRepository, savedStateHandle)
+                )
+
+                ProductDetailScreen(
+                    viewModel = productDetailViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+
         composable(AuthRoutes.SELLER_DASHBOARD) {
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
                 SellerDashboardScreen(
