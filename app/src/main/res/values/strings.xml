@@ -1,3 +1,11 @@
-<resources>
+﻿<resources>
     <string name="app_name">Liora</string>
+    <string name="error_network">No hay conexión a internet o el servidor no responde.</string>
+    <string name="error_server">Ocurrió un error en el servidor (Código: %1$d).</string>
+    <string name="error_not_found">El elemento que buscas no fue encontrado.</string>
+    <string name="error_unknown">Ha ocurrido un error desconocido. Por favor intenta más tarde.</string>
+    <string name="retry">Reintentar</string>
+    <string name="catalog_empty">No hay productos disponibles por ahora.</string>
+    <string name="product_out_of_stock">Agotado</string>
+    <string name="product_sizes">Tallas:</string>
 </resources>

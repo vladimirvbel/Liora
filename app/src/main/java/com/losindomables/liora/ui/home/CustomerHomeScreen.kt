@@ -59,7 +59,7 @@ fun CustomerHomeScreen(onLogoutClick: () -> Unit) {
             }
             composable(AppRoutes.CATALOG) {
                 RolePlaceholderScreen("Tienda (Catálogo)", "Lista de prendas (Issue #27)") {
-                    LioraPrimaryButton("Ver Producto", onClick = { navController.navigate(AppRoutes.productDetail("demo-id")) })
+                    LioraPrimaryButton("Ver Producto", onClick = { navController.navigate(AppRoutes.productDetail(1L)) })
                 }
             }
             composable(AppRoutes.COURSES) {

@@ -1,6 +1,8 @@
 package com.losindomables.liora.di
 
 import android.content.Context
+import com.losindomables.liora.catalog.data.FakeProductRepository
+import com.losindomables.liora.catalog.data.ProductRepository
 import com.losindomables.liora.data.local.SessionManager
 import com.losindomables.liora.data.local.SessionManagerImpl
 import com.losindomables.liora.data.remote.RetrofitClient
@@ -13,6 +15,7 @@ import com.losindomables.liora.domain.repository.AuthRepository
 interface AppContainer {
     val sessionManager: SessionManager
     val authRepository: AuthRepository
+    val productRepository: ProductRepository
 }
 
 /**
@@ -29,5 +32,9 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             authApi = RetrofitClient.authApi,
             sessionManager = sessionManager
         )
+    }
+
+    override val productRepository: ProductRepository by lazy {
+        FakeProductRepository() // En el issue #32 esto se cambiará a RemoteProductRepository
     }
 }
