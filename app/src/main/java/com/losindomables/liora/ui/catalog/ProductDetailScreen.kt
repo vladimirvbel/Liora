@@ -34,7 +34,12 @@ fun ProductDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Detalle de Producto") },
+                title = { 
+                    Text(
+                        text = "Detalle de Producto", 
+                        fontWeight = FontWeight.Medium 
+                    ) 
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -97,16 +102,16 @@ fun ProductDetailScreenContent(
                 ) {
                     Text(
                         text = product.name,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Normal,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = product.formattedPrice(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
@@ -119,7 +124,8 @@ fun ProductDetailScreenContent(
                                 text = stringResource(R.string.product_out_of_stock),
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 color = MaterialTheme.colorScheme.onErrorContainer,
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                         Spacer(modifier = Modifier.height(16.dp))
@@ -145,6 +151,7 @@ fun ProductDetailScreenContent(
                                         text = size,
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                         style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -156,6 +163,7 @@ fun ProductDetailScreenContent(
                     Text(
                         text = product.description,
                         style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Light,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(32.dp))

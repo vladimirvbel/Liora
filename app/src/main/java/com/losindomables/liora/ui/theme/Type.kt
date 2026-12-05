@@ -4,17 +4,40 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.losindomables.liora.R
+import androidx.compose.ui.text.ExperimentalTextApi
 
 // Al usar una Fuente Variable (Variable Font), un solo archivo .ttf soporta todos los pesos
+@OptIn(ExperimentalTextApi::class)
 val Montserrat = FontFamily(
-    Font(R.font.montserrat_variable, FontWeight.Light),
-    Font(R.font.montserrat_variable, FontWeight.Normal),
-    Font(R.font.montserrat_variable, FontWeight.Medium),
-    Font(R.font.montserrat_variable, FontWeight.SemiBold),
-    Font(R.font.montserrat_variable, FontWeight.Bold)
+    Font(
+        R.font.montserrat_variable, 
+        weight = FontWeight.Light,
+        variationSettings = FontVariation.Settings(FontVariation.weight(300))
+    ),
+    Font(
+        R.font.montserrat_variable, 
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400))
+    ),
+    Font(
+        R.font.montserrat_variable, 
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500))
+    ),
+    Font(
+        R.font.montserrat_variable, 
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600))
+    ),
+    Font(
+        R.font.montserrat_variable, 
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700))
+    )
 )
 
 val Typography = Typography(
