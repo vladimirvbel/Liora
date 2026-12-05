@@ -15,12 +15,12 @@ fun SellerDashboardScreen(
     onNavigateToNewCourse: () -> Unit
 ) {
     RolePlaceholderScreen(
-        title = "Panel Vendedor",
-        subtitle = "Gestión de productos (pendiente de diseño)",
+        title = "Panel Privado del Vendedor",
+        subtitle = "Gestión de tus productos y cursos",
         onLogoutClick = onLogoutClick
     ) {
-        LioraPrimaryButton(text = "Nuevo Producto", onClick = onNavigateToNewProduct)
+        LioraPrimaryButton(text = "Nueva Prenda", onClick = onNavigateToNewProduct)
         Spacer(modifier = Modifier.height(8.dp))
-        LioraPrimaryButton(text = "Nuevo Curso/Lección", onClick = onNavigateToNewCourse)
+        LioraPrimaryButton(text = "Nuevo Curso", onClick = onNavigateToNewCourse)
     }
 }

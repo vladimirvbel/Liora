@@ -55,9 +55,11 @@ object AppRoutes {
 
     const val SELLER_NEW_PRODUCT = "seller_new_product"
     const val SELLER_NEW_COURSE = "seller_new_course"
+    const val SELLER_NEW_LESSON = "seller_new_lesson/{courseId}"
 
     fun productDetail(productId: Long) = "product/$productId"
     fun lessonDetail(courseId: String) = "lessons/$courseId"
+    fun sellerNewLesson(courseId: Int) = "seller_new_lesson/$courseId"
 }
 
 /** Único lugar donde se decide el destino por rol. Sin `else`: si agregan un rol, no compila hasta mapearlo. */
@@ -243,18 +245,32 @@ fun AppNavigation(
         // Rutas secundarias del vendedor
         composable(AppRoutes.SELLER_NEW_PRODUCT) {
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
-                com.losindomables.liora.ui.components.RolePlaceholderScreen(
-                    title = "Nuevo Producto", 
-                    subtitle = "Formulario de prenda (Issue #29)"
+                com.losindomables.liora.ui.seller.ui.product.ProductFormRoute(
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }
 
         composable(AppRoutes.SELLER_NEW_COURSE) {
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
-                com.losindomables.liora.ui.components.RolePlaceholderScreen(
-                    title = "Nuevo Curso", 
-                    subtitle = "Formulario de curso (Issue #29)"
+                com.losindomables.liora.ui.seller.ui.course.CourseFormRoute(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToLesson = { courseId ->
+                        navController.navigate(AppRoutes.sellerNewLesson(courseId))
+                    }
+                )
+            }
+        }
+
+        composable(
+            route = AppRoutes.SELLER_NEW_LESSON,
+            arguments = listOf(navArgument("courseId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val courseId = backStackEntry.arguments?.getInt("courseId") ?: 0
+            RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
+                com.losindomables.liora.ui.seller.ui.course.LessonFormRoute(
+                    courseId = courseId,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }
