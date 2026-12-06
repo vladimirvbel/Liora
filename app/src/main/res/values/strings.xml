@@ -23,4 +23,21 @@
     <!-- Confirmaciones temporales hasta integrar Issue #33 -->
     <string name="seller_product_ready_message">Prenda validada y lista para publicar (conexión pendiente en #33).</string>
     <string name="seller_lesson_ready_message">Lección validada y lista para publicar (conexión pendiente en #33).</string>
+
+    <!-- Cursos y Reproductor de Video (#28) -->
+    <string name="courses_title">Cursos</string>
+    <string name="courses_empty">No hay cursos disponibles por ahora.</string>
+    <string name="courses_lessons_count">%1$d lecciones</string>
+    <string name="courses_instructor_prefix">Por %1$s</string>
+    <string name="course_player_title">Reproductor de curso</string>
+    <string name="course_player_lessons_header">Lecciones del curso</string>
+    <string name="course_player_empty_lessons">Este curso aún no tiene lecciones disponibles.</string>
+    <string name="course_player_lesson_number">Lección %1$d</string>
+    <string name="course_player_play">Reproducir</string>
+    <string name="course_player_pause">Pausar</string>
+    <string name="course_player_rewind">Retroceder 10 segundos</string>
+    <string name="course_player_forward">Adelantar 10 segundos</string>
+    <string name="course_player_back">Regresar</string>
+    <string name="course_player_preview_placeholder">Vista previa del reproductor de video</string>
+    <string name="course_player_now_playing">Reproduciendo</string>
 </resources>

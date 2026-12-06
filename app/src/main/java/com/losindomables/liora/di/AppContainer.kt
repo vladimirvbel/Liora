@@ -4,6 +4,8 @@ import android.content.Context
 import com.google.gson.GsonBuilder
 import com.losindomables.liora.catalog.data.FakeProductRepository
 import com.losindomables.liora.catalog.data.ProductRepository
+import com.losindomables.liora.courses.data.CourseRepository
+import com.losindomables.liora.courses.data.FakeCourseRepository
 import com.losindomables.liora.data.local.SessionManager
 import com.losindomables.liora.data.local.SessionManagerImpl
 import com.losindomables.liora.data.remote.ApiClient
@@ -30,6 +32,7 @@ interface AppContainer {
     val apiClient: ApiClient
     val authRepository: AuthRepository
     val productRepository: ProductRepository
+    val courseRepository: CourseRepository
 }
 
 /**
@@ -77,5 +80,9 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val productRepository: ProductRepository by lazy {
         FakeProductRepository() // En el issue #32 esto se cambiará a RemoteProductRepository
+    }
+
+    override val courseRepository: CourseRepository by lazy {
+        FakeCourseRepository() // En el issue #33 se cambiará por RemoteCourseRepository
     }
 }

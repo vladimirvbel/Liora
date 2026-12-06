@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.losindomables.liora.catalog.data.ProductRepository
+import com.losindomables.liora.courses.data.CourseRepository
 import com.losindomables.liora.domain.model.AuthSession
 import com.losindomables.liora.domain.model.Role
 import com.losindomables.liora.domain.repository.AuthRepository
@@ -29,6 +30,8 @@ import com.losindomables.liora.ui.catalog.CatalogScreen
 import com.losindomables.liora.ui.catalog.CatalogViewModel
 import com.losindomables.liora.ui.catalog.ProductDetailScreen
 import com.losindomables.liora.ui.catalog.ProductDetailViewModel
+import com.losindomables.liora.ui.courses.LessonPlayerScreen
+import com.losindomables.liora.ui.courses.LessonPlayerViewModel
 import com.losindomables.liora.ui.home.CustomerHomeScreen
 import com.losindomables.liora.ui.seller.ui.dashboard.SellerDashboardScreen
 import com.losindomables.liora.ui.splash.SplashScreen
@@ -49,7 +52,7 @@ object AppRoutes {
     const val CATALOG = "catalog"
     const val PRODUCT_DETAIL = "product/{productId}" // Se usa productId aquí
     const val COURSES = "courses"
-    const val LESSON_DETAIL = "lessons/{courseId}"
+    const val COURSE_PLAYER = "courses/{courseId}"
     const val ORDERS = "orders"
     const val PROFILE = "profile"
 
@@ -58,7 +61,7 @@ object AppRoutes {
     const val SELLER_NEW_LESSON = "seller_new_lesson/{courseId}"
 
     fun productDetail(productId: Long) = "product/$productId"
-    fun lessonDetail(courseId: String) = "lessons/$courseId"
+    fun coursePlayer(courseId: String) = "courses/$courseId"
     fun sellerNewLesson(courseId: Int) = "seller_new_lesson/$courseId"
 }
 
@@ -104,6 +107,7 @@ class ProductDetailViewModelFactory(
 fun AppNavigation(
     authRepository: AuthRepository,
     productRepository: ProductRepository,
+    courseRepository: CourseRepository,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     onAuthSuccess: () -> Unit = {},
@@ -196,13 +200,29 @@ fun AppNavigation(
             RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
                 CustomerHomeScreen(
                     productRepository = productRepository,
+                    courseRepository = courseRepository,
                     onLogoutClick = logout,
                     onNavigateToProduct = { productId ->
                         navController.navigate(AppRoutes.productDetail(productId))
                     },
-                    onNavigateToLesson = { lessonId ->
-                        navController.navigate(AppRoutes.lessonDetail(lessonId))
+                    onNavigateToCourse = { courseId ->
+                        navController.navigate(AppRoutes.coursePlayer(courseId))
                     }
+                )
+            }
+        }
+
+        composable(
+            route = AppRoutes.COURSE_PLAYER,
+            arguments = listOf(navArgument("courseId") { type = NavType.StringType })
+        ) {
+            RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
+                val lessonPlayerViewModel: LessonPlayerViewModel = viewModel(
+                    factory = LessonPlayerViewModel.Factory(courseRepository)
+                )
+                LessonPlayerScreen(
+                    viewModel = lessonPlayerViewModel,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }
