@@ -1,5 +1,7 @@
 package com.losindomables.liora.data.remote.dto
 
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.losindomables.liora.catalog.domain.ProductType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +19,7 @@ class ProductDtoMapperTest {
             name = "Kit de Costura Basico",
             description = "Contiene hilos y agujas",
             category = "KITS",
-            price = 299.99,
+            price = "299.99",
             currency = "MXN",
             stock = 15,
             sizes = listOf("UNICA"),
@@ -33,7 +35,7 @@ class ProductDtoMapperTest {
         assertEquals("Kit de Costura Basico", domain.name)
         assertEquals("Contiene hilos y agujas", domain.description)
         assertEquals("KITS", domain.category)
-        assertEquals(BigDecimal.valueOf(299.99), domain.price)
+        assertEquals(BigDecimal("299.99"), domain.price)
         assertEquals("MXN", domain.currency)
         assertEquals(15, domain.stock)
         assertEquals(listOf("UNICA"), domain.sizes)
@@ -43,6 +45,52 @@ class ProductDtoMapperTest {
         assertEquals("https://example.com/kit.jpg", domain.coverUrl)
         assertEquals("Taller Creativo", domain.sellerName)
         assertTrue(domain.active)
+    }
+
+    @Test
+    fun `toDomain maps backend ProductResponse contract with singular size and imageUrl`() {
+        val json = """
+            {
+              "content": [
+                {
+                  "id": 7,
+                  "name": "Vestido Floral",
+                  "description": "Tela fresca",
+                  "price": "1250.50",
+                  "currency": "MXN",
+                  "size": "M",
+                  "stock": 4,
+                  "imagePublicId": "products/vestido_7",
+                  "imageUrl": "https://res.cloudinary.com/demo/vestido.jpg",
+                  "sellerId": 2,
+                  "sellerName": "Atelier Liora",
+                  "active": true,
+                  "createdAt": "2026-12-06T12:00:00Z"
+                }
+              ],
+              "page": 0,
+              "size": 10,
+              "totalElements": 1,
+              "totalPages": 1,
+              "last": true
+            }
+        """.trimIndent()
+
+        val type = object : TypeToken<PagedResultDto<ProductDto>>() {}.type
+        val pagedDto: PagedResultDto<ProductDto> = Gson().fromJson(json, type)
+        val pagedDomain = pagedDto.toDomain { it.toDomain() }
+
+        assertEquals(1, pagedDomain.items.size)
+        val product = pagedDomain.items[0]
+        assertEquals(7L, product.id)
+        assertEquals("Vestido Floral", product.name)
+        assertEquals(BigDecimal("1250.50"), product.price)
+        assertEquals(listOf("M"), product.sizes)
+        assertEquals(1, product.images.size)
+        assertEquals("products/vestido_7", product.images[0].publicId)
+        assertEquals("https://res.cloudinary.com/demo/vestido.jpg", product.coverUrl)
+        assertEquals("Atelier Liora", product.sellerName)
+        assertTrue(pagedDomain.last)
     }
 
     @Test
@@ -86,10 +134,12 @@ class ProductDtoMapperTest {
             name = "   ",
             description = "Desc",
             category = "   ",
-            price = 150.0,
+            price = "150.00",
             currency = "  ",
             stock = -5,
+            size = "   ",
             sizes = listOf(" S ", "", "   "),
+            imageUrl = "  ",
             images = listOf(
                 ProductImageDto(publicId = "1", url = ""),
                 ProductImageDto(publicId = "2", url = "  "),

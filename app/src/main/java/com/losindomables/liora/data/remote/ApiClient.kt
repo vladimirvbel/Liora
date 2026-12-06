@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
  * configuración se aplique correctamente al momento de usarlas.
  */
 class ApiClient(
-    private val baseUrl: String = "https://liora-api-backend-1.onrender.com/",
+    private val baseUrl: String = "https://api.liora-app.me/",
     private val gson: Gson,
     private val authInterceptor: Interceptor,
     private val retryInterceptor: Interceptor,

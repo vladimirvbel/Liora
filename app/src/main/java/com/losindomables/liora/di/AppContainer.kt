@@ -59,7 +59,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val apiClient: ApiClient by lazy {
         ApiClient(
-            baseUrl = "https://liora-api-backend-1.onrender.com/",
+            baseUrl = "https://api.liora-app.me/",
             gson = gson,
             authInterceptor = AuthInterceptor(sessionManager),
             retryInterceptor = RetryInterceptor(),

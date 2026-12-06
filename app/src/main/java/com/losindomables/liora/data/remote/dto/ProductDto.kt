@@ -12,23 +12,36 @@ data class ProductImageDto(
     @SerializedName("url") val url: String? = null
 )
 
+/**
+ * DTO alineado con `ProductResponse` de liora-api-backend (`ProductMapper.toResponse`):
+ * incluye `price` como texto/número, `size` singular y `imagePublicId`/`imageUrl` planos,
+ * manteniendo compatibilidad opcional con `sizes`, `images`, `type` y `category`.
+ */
 data class ProductDto(
     @SerializedName("id") val id: Long? = null,
     @SerializedName("type") val type: String? = null,
     @SerializedName("name") val name: String? = null,
     @SerializedName("description") val description: String? = null,
     @SerializedName("category") val category: String? = null,
-    @SerializedName("price") val price: Double? = null,
+    @SerializedName("price") val price: String? = null,
     @SerializedName("currency") val currency: String? = null,
-    @SerializedName("stock") val stock: Int? = null,
+    @SerializedName("size") val size: String? = null,
     @SerializedName("sizes") val sizes: List<String>? = null,
+    @SerializedName("stock") val stock: Int? = null,
+    @SerializedName("imagePublicId") val imagePublicId: String? = null,
+    @SerializedName("imageUrl") val imageUrl: String? = null,
     @SerializedName("images") val images: List<ProductImageDto>? = null,
+    @SerializedName("sellerId") val sellerId: Long? = null,
     @SerializedName("sellerName") val sellerName: String? = null,
-    @SerializedName("active") val active: Boolean? = null
+    @SerializedName("active") val active: Boolean? = null,
+    @SerializedName("createdAt") val createdAt: String? = null
 )
 
+/**
+ * DTO alineado con `PagedResponse<T>` de liora-api-backend (`content`, `page`, `size`, etc.).
+ */
 data class PagedResultDto<T>(
-    @SerializedName("items") val items: List<T>? = null,
+    @SerializedName(value = "content", alternate = ["items"]) val items: List<T>? = null,
     @SerializedName("page") val page: Int? = null,
     @SerializedName("size") val size: Int? = null,
     @SerializedName("totalElements") val totalElements: Long? = null,
@@ -46,16 +59,37 @@ fun ProductDto.toDomain(): Product {
         else -> ProductType.GARMENT
     }
 
-    val mappedPrice = price?.let { BigDecimal.valueOf(it) } ?: BigDecimal.ZERO
+    val mappedPrice = price?.trim()?.toBigDecimalOrNull() ?: BigDecimal.ZERO
 
-    val mappedImages = images?.mapNotNull { imgDto ->
+    val mappedSizes = sizes
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.takeIf { it.isNotEmpty() }
+        ?: size?.trim()?.takeIf { it.isNotEmpty() }?.let { listOf(it) }
+        ?: emptyList()
+
+    val mappedImagesFromList = images?.mapNotNull { imgDto ->
         val validUrl = imgDto.url?.trim()
         if (validUrl.isNullOrEmpty()) null
         else ProductImage(
             publicId = imgDto.publicId.orEmpty(),
             url = validUrl
         )
-    } ?: emptyList()
+    }.orEmpty()
+
+    val mappedImages = mappedImagesFromList.ifEmpty {
+        val singleUrl = imageUrl?.trim()
+        if (singleUrl.isNullOrEmpty()) {
+            emptyList()
+        } else {
+            listOf(
+                ProductImage(
+                    publicId = imagePublicId.orEmpty(),
+                    url = singleUrl
+                )
+            )
+        }
+    }
 
     return Product(
         id = id ?: 0L,
@@ -66,7 +100,7 @@ fun ProductDto.toDomain(): Product {
         price = mappedPrice,
         currency = currency?.trim()?.ifEmpty { null } ?: "MXN",
         stock = stock?.coerceAtLeast(0) ?: 0,
-        sizes = sizes?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList(),
+        sizes = mappedSizes,
         images = mappedImages,
         sellerName = sellerName?.trim()?.ifEmpty { null } ?: "Liora Store",
         active = active ?: true

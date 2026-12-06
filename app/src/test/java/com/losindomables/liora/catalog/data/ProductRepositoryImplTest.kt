@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
 import java.io.IOException
+import java.math.BigDecimal
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProductRepositoryImplTest {
@@ -133,7 +134,16 @@ private class FakeCatalogApiService : CatalogApiService {
         throw NotImplementedError()
     }
 
-    override suspend fun getProducts(page: Int?, size: Int?, category: String?, search: String?): Response<PagedResultDto<ProductDto>> {
+    override suspend fun getProducts(
+        page: Int?,
+        size: Int?,
+        sort: String?,
+        search: String?,
+        sellerId: Long?,
+        currency: String?,
+        minPrice: BigDecimal?,
+        maxPrice: BigDecimal?
+    ): Response<PagedResultDto<ProductDto>> {
         exceptionToThrow?.let { throw it }
         return getProductsResponse ?: Response.success(PagedResultDto(emptyList()))
     }
