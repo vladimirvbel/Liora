@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
             LioraTheme {
                 AppNavigation(
                     authRepository = appContainer.authRepository,
+                    productRepository = appContainer.productRepository,
                     onAuthSuccess = {
                         // Próximamente (#15): Navegación a pantalla principal según el rol
                     }

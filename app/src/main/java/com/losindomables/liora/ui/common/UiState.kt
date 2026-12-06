@@ -1,6 +1,6 @@
 package com.losindomables.liora.ui.common
 
-import com.losindomables.liora.domain.error.AppError
+import com.losindomables.liora.domain.model.AppError
 
 /**
  * Representa el estado común para cargas y recuperaciones de datos en UI.

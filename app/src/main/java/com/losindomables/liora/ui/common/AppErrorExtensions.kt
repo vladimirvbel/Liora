@@ -1,8 +1,11 @@
 package com.losindomables.liora.ui.common
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.losindomables.liora.R
 import com.losindomables.liora.domain.error.AppError
+import com.losindomables.liora.domain.model.AppError as ModelAppError
 
 /**
  * Traduce un `AppError` de dominio a un mensaje amigable para el usuario usando los recursos
@@ -23,5 +26,15 @@ fun AppError.toUserMessage(context: Context): String {
             sb.toString()
         }
         is AppError.Unknown -> this.message ?: context.getString(R.string.error_unknown)
+    }
+}
+
+@Composable
+fun ModelAppError.toUserMessage(): String {
+    return when (this) {
+        is ModelAppError.NetworkError -> stringResource(R.string.error_network)
+        is ModelAppError.ServerError -> stringResource(R.string.error_server, this.code)
+        is ModelAppError.NotFound -> stringResource(R.string.error_not_found)
+        is ModelAppError.UnknownError -> this.message ?: stringResource(R.string.error_unknown)
     }
 }

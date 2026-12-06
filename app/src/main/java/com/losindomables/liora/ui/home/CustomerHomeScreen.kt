@@ -9,15 +9,24 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.losindomables.liora.R
+import com.losindomables.liora.catalog.data.ProductRepository
+import com.losindomables.liora.ui.catalog.CatalogScreen
+import com.losindomables.liora.ui.catalog.CatalogViewModel
 import com.losindomables.liora.ui.components.BottomNavItem
 import com.losindomables.liora.ui.components.LioraBottomBar
-import com.losindomables.liora.ui.components.LioraPrimaryButton
 import com.losindomables.liora.ui.components.RolePlaceholderScreen
 import com.losindomables.liora.ui.navigation.AppRoutes
+import com.losindomables.liora.ui.navigation.CatalogViewModelFactory
 
 @Composable
-fun CustomerHomeScreen(onLogoutClick: () -> Unit) {
+fun CustomerHomeScreen(
+    productRepository: ProductRepository,
+    onLogoutClick: () -> Unit,
+    onNavigateToProduct: (Long) -> Unit,
+    onNavigateToLesson: (String) -> Unit
+) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -58,13 +67,17 @@ fun CustomerHomeScreen(onLogoutClick: () -> Unit) {
                 RolePlaceholderScreen("Inicio", "Página principal del cliente")
             }
             composable(AppRoutes.CATALOG) {
-                RolePlaceholderScreen("Tienda (Catálogo)", "Lista de prendas (Issue #27)") {
-                    LioraPrimaryButton("Ver Producto", onClick = { navController.navigate(AppRoutes.productDetail("demo-id")) })
-                }
+                val catalogViewModel: CatalogViewModel = viewModel(
+                    factory = CatalogViewModelFactory(productRepository)
+                )
+                CatalogScreen(
+                    viewModel = catalogViewModel,
+                    onProductClick = onNavigateToProduct
+                )
             }
             composable(AppRoutes.COURSES) {
                 RolePlaceholderScreen("Cursos", "Lista de cursos (Issue #28)") {
-                    LioraPrimaryButton("Ver Lección", onClick = { navController.navigate(AppRoutes.lessonDetail("demo-id")) })
+                    com.losindomables.liora.ui.components.LioraPrimaryButton("Ver Lección", onClick = { onNavigateToLesson("demo-id") })
                 }
             }
             composable(AppRoutes.ORDERS) {
