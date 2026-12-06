@@ -22,7 +22,7 @@ class CourseRepositoryImpl(
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null) {
-                    Result.success(body.map { courseMapper.toDomain(it) })
+                    Result.success(body.content.map { courseMapper.toDomain(it) })
                 } else {
                     Result.failure(AppError.Unknown("Empty response body"))
                 }

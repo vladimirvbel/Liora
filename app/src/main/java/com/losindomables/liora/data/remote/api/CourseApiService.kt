@@ -1,6 +1,7 @@
 package com.losindomables.liora.data.remote.api
 
 import com.losindomables.liora.data.remote.dto.CourseDto
+import com.losindomables.liora.data.remote.dto.PagedResponseDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
@@ -13,8 +14,8 @@ import retrofit2.http.Path
 
 interface CourseApiService {
 
-    @GET("api/v1/cursos")
-    suspend fun getMyCourses(): Response<List<CourseDto>>
+    @GET("api/v1/me/cursos")
+    suspend fun getMyCourses(): Response<PagedResponseDto<CourseDto>>
 
     @Multipart
     @POST("api/v1/cursos")

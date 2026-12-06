@@ -80,24 +80,27 @@ class CourseRepositoryImplTest {
     @Test
     fun `getCourses 200 devuelve cursos con orden correcto`() = runTest(testDispatcher) {
         val json = """
-            [
-                {
-                    "id": "c1",
-                    "title": "Curso 1",
-                    "description": "Desc",
-                    "price": 0.0,
-                    "instructorId": "i1",
-                    "instructorName": "Inst",
-                    "thumbnailUrl": "http://img.com",
-                    "published": true,
-                    "createdAt": "",
-                    "updatedAt": "",
-                    "lessons": [
-                        {"id": "l2", "courseId": "c1", "title": "L2", "videoUrl": "http://vid2", "order": 2},
-                        {"id": "l1", "courseId": "c1", "title": "L1", "videoUrl": "http://vid1", "order": 1}
-                    ]
-                }
-            ]
+            {
+                "content": [
+                    {
+                        "id": "c1",
+                        "title": "Curso 1",
+                        "description": "Desc",
+                        "price": 0.0,
+                        "instructorId": "i1",
+                        "instructorName": "Inst",
+                        "thumbnailUrl": "http://img.com",
+                        "published": true,
+                        "createdAt": "",
+                        "updatedAt": "",
+                        "lessons": [
+                            {"id": "l2", "courseId": "c1", "title": "L2", "videoUrl": "http://vid2", "order": 2},
+                            {"id": "l1", "courseId": "c1", "title": "L1", "videoUrl": "http://vid1", "order": 1}
+                        ]
+                    }
+                ],
+                "page": 0, "size": 10, "totalElements": 1, "totalPages": 1, "last": true
+            }
         """
         mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(json))
 
@@ -119,7 +122,7 @@ class CourseRepositoryImplTest {
 
     @Test
     fun `getCourses 200 con lista vacia devuelve vacio`() = runTest(testDispatcher) {
-        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody("[]"))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody("{\"content\": []}"))
         val result = repository.getCourses()
         assertTrue(result.isSuccess)
         assertTrue(result.getOrNull()!!.isEmpty())

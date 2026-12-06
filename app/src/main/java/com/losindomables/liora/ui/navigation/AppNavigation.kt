@@ -55,6 +55,7 @@ object AppRoutes {
     const val CATALOG = "catalog"
     const val PRODUCT_DETAIL = "product/{productId}" // Se usa productId aquí
     const val COURSES = "courses"
+    const val MY_COURSES = "my_courses"
     const val COURSE_PLAYER = "courses/{courseId}"
     const val ORDERS = "orders"
     const val PROFILE = "profile"
