@@ -13,27 +13,27 @@ import retrofit2.http.Path
 
 interface CourseApiService {
 
-    @GET("api/courses")
+    @GET("api/v1/cursos")
     suspend fun getMyCourses(): Response<List<CourseDto>>
 
     @Multipart
-    @POST("api/courses")
+    @POST("api/v1/cursos")
     suspend fun createCourse(
         @Part("data") data: RequestBody,
         @Part image: MultipartBody.Part? = null
     ): Response<CourseDto>
 
-    @GET("api/courses/{id}")
+    @GET("api/v1/cursos/{id}")
     suspend fun getCourseById(@Path("id") id: String): Response<CourseDto>
 
     @Multipart
-    @PUT("api/courses/{id}")
+    @PUT("api/v1/cursos/{id}")
     suspend fun updateCourse(
         @Path("id") id: String,
         @Part("data") data: RequestBody,
         @Part image: MultipartBody.Part? = null
     ): Response<CourseDto>
 
-    @PUT("api/courses/{id}/publish")
+    @PUT("api/v1/cursos/{id}/publish")
     suspend fun publishCourse(@Path("id") id: String): Response<CourseDto>
 }

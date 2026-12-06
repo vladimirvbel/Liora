@@ -5,11 +5,11 @@ import com.google.gson.GsonBuilder
 import com.losindomables.liora.catalog.data.FakeProductRepository
 import com.losindomables.liora.catalog.data.ProductRepository
 import com.losindomables.liora.courses.data.CourseRepository
-import com.losindomables.liora.courses.data.FakeCourseRepository
 import com.losindomables.liora.data.local.SessionManager
 import com.losindomables.liora.data.local.SessionManagerImpl
 import com.losindomables.liora.data.remote.ApiClient
 import com.losindomables.liora.data.remote.AuthApi
+import com.losindomables.liora.data.remote.api.CourseApiService
 import com.losindomables.liora.data.remote.error.ApiErrorDeserializer
 import com.losindomables.liora.data.remote.error.ApiErrorDto
 import com.losindomables.liora.data.remote.error.ApiErrorMapper
@@ -20,7 +20,9 @@ import com.losindomables.liora.data.remote.interceptor.RetryInterceptor
 import com.losindomables.liora.data.remote.interceptor.SessionEvents
 import com.losindomables.liora.data.remote.interceptor.UnauthorizedInterceptor
 import com.losindomables.liora.data.repository.AuthRepositoryImpl
+import com.losindomables.liora.data.repository.CourseRepositoryImpl
 import com.losindomables.liora.domain.repository.AuthRepository
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Contenedor manual de inyección de dependencias (DIP - SOLID).
@@ -60,8 +62,8 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val apiClient: ApiClient by lazy {
         ApiClient(
-            // En caso de que se necesite producción, se cambia aquí la Base URL
-            baseUrl = "http://10.0.2.2:3000/",
+            // URL de producción conectada al backend de Azure
+            baseUrl = "https://api.liora-app.me/",
             gson = gson,
             authInterceptor = AuthInterceptor(sessionManager),
             retryInterceptor = RetryInterceptor(),
@@ -83,6 +85,11 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val courseRepository: CourseRepository by lazy {
-        FakeCourseRepository() // En el issue #33 se cambiará por RemoteCourseRepository
+        CourseRepositoryImpl(
+            courseApiService = apiClient.createService(CourseApiService::class.java),
+            errorMapper = errorMapper,
+            courseMapper = com.losindomables.liora.data.remote.mapper.CourseMapper(),
+            ioDispatcher = Dispatchers.IO
+        )
     }
 }

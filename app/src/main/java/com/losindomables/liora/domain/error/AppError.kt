@@ -5,12 +5,12 @@ import com.losindomables.liora.data.remote.error.FieldErrorDto
 /**
  * Representación uniforme de todos los errores posibles de la aplicación.
  */
-sealed interface AppError {
-    data class Unauthorized(val code: String? = null) : AppError
-    data object Forbidden : AppError
-    data object NotFound : AppError
-    data class Validation(val fieldErrors: List<FieldErrorDto>) : AppError
-    data class Network(val exception: Throwable? = null) : AppError
-    data class Server(val code: Int) : AppError
-    data class Unknown(val message: String? = null, val exception: Throwable? = null) : AppError
+sealed class AppError : Exception() {
+    data class Unauthorized(val code: String? = null) : AppError()
+    data object Forbidden : AppError()
+    data object NotFound : AppError()
+    data class Validation(val fieldErrors: List<FieldErrorDto>) : AppError()
+    data class Network(val exception: Throwable? = null) : AppError()
+    data class Server(val code: Int) : AppError()
+    data class Unknown(override val message: String? = null, val exception: Throwable? = null) : AppError()
 }
