@@ -1,6 +1,5 @@
 ﻿package com.losindomables.liora.ui.catalog
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -8,6 +7,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -17,18 +17,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.losindomables.liora.R
 import com.losindomables.liora.catalog.domain.Product
 import com.losindomables.liora.catalog.domain.formattedPrice
 import com.losindomables.liora.ui.common.UiState
 import com.losindomables.liora.ui.common.components.ErrorView
 import com.losindomables.liora.ui.common.components.LoadingView
+import com.losindomables.liora.ui.components.LioraProductImage
 import com.losindomables.liora.ui.components.ZoomableImageDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,6 +37,7 @@ fun ProductDetailScreen(
     onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isServerWakingUp by viewModel.isServerWakingUp.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -51,7 +51,7 @@ fun ProductDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Regresar"
                         )
                     }
@@ -66,6 +66,7 @@ fun ProductDetailScreen(
     ) { paddingValues ->
         ProductDetailScreenContent(
             uiState = uiState,
+            isServerWakingUp = isServerWakingUp,
             onRetry = viewModel::retry,
             modifier = Modifier.padding(paddingValues)
         )
@@ -74,14 +75,14 @@ fun ProductDetailScreen(
 
 @Composable
 fun ProductDetailScreenContent(
+    modifier: Modifier = Modifier,
     uiState: UiState<Product>,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    isServerWakingUp: Boolean = false,
+    onRetry: () -> Unit = {}
 ) {
     var selectedImageForZoom by remember { mutableStateOf<String?>(null) }
     var selectedSize by remember { mutableStateOf<String?>(null) }
 
-    // Dialogo Pop-up Interactivo de la imagen
     if (selectedImageForZoom != null) {
         ZoomableImageDialog(
             imageUrl = selectedImageForZoom!!,
@@ -90,11 +91,13 @@ fun ProductDetailScreenContent(
     }
 
     when (uiState) {
-        is UiState.Loading -> LoadingView(modifier = modifier)
+        is UiState.Loading -> LoadingView(
+            message = if (isServerWakingUp) stringResource(R.string.server_waking_up) else null,
+            modifier = modifier
+        )
         is UiState.Error -> ErrorView(error = uiState.error, onRetry = onRetry, modifier = modifier)
         is UiState.Success -> {
             val product = uiState.data
-            // Estado del carrusel (Horizontal Pager)
             val pagerState = rememberPagerState(pageCount = { product.images.size })
 
             Column(
@@ -102,28 +105,35 @@ fun ProductDetailScreenContent(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
             ) {
-                // Carrusel de Fotos
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(4f / 5f)
-                    ) { page ->
-                        AsyncImage(
-                            model = product.images[page].url,
+                    if (product.images.isEmpty()) {
+                        LioraProductImage(
+                            imageUrl = null,
                             contentDescription = product.name,
-                            contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .fillMaxSize()
-                                .clickable {
-                                    // Al hacer clic, abrimos el Pop-up interactivo
-                                    selectedImageForZoom = product.images[page].url
-                                }
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 5f)
                         )
+                    } else {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 5f)
+                        ) { page ->
+                            val imageUrl = product.images[page].url
+                            LioraProductImage(
+                                imageUrl = imageUrl,
+                                contentDescription = product.name,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clickable {
+                                        selectedImageForZoom = imageUrl
+                                    }
+                            )
+                        }
                     }
 
-                    // Indicadores (Puntitos) del carrusel si hay más de 1 imagen
                     if (product.images.size > 1) {
                         Row(
                             Modifier
@@ -200,9 +210,8 @@ fun ProductDetailScreenContent(
                                 val isSelected = selectedSize == size
                                 Surface(
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.clickable {
-                                        // Actúa como un toggle: selecciona o deselecciona
                                         selectedSize = if (isSelected) null else size
                                     }
                                 ) {
