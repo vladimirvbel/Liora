@@ -30,7 +30,7 @@ import com.losindomables.liora.ui.catalog.CatalogViewModel
 import com.losindomables.liora.ui.catalog.ProductDetailScreen
 import com.losindomables.liora.ui.catalog.ProductDetailViewModel
 import com.losindomables.liora.ui.home.CustomerHomeScreen
-import com.losindomables.liora.ui.seller.SellerDashboardScreen
+import com.losindomables.liora.ui.seller.ui.dashboard.SellerDashboardScreen
 import com.losindomables.liora.ui.splash.SplashScreen
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -55,9 +55,11 @@ object AppRoutes {
 
     const val SELLER_NEW_PRODUCT = "seller_new_product"
     const val SELLER_NEW_COURSE = "seller_new_course"
+    const val SELLER_NEW_LESSON = "seller_new_lesson/{courseId}"
 
     fun productDetail(productId: Long) = "product/$productId"
     fun lessonDetail(courseId: String) = "lessons/$courseId"
+    fun sellerNewLesson(courseId: Int) = "seller_new_lesson/$courseId"
 }
 
 /** Único lugar donde se decide el destino por rol. Sin `else`: si agregan un rol, no compila hasta mapearlo. */
@@ -229,8 +231,8 @@ fun AppNavigation(
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
                 SellerDashboardScreen(
                     onLogoutClick = logout,
-                    onNavigateToNewProduct = { navController.navigate(AppRoutes.SELLER_NEW_PRODUCT) },
-                    onNavigateToNewCourse = { navController.navigate(AppRoutes.SELLER_NEW_COURSE) }
+                    onNewProduct = { navController.navigate(AppRoutes.SELLER_NEW_PRODUCT) },
+                    onNewCourse = { navController.navigate(AppRoutes.SELLER_NEW_COURSE) }
                 )
             }
         }
@@ -243,18 +245,44 @@ fun AppNavigation(
         // Rutas secundarias del vendedor
         composable(AppRoutes.SELLER_NEW_PRODUCT) {
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
-                com.losindomables.liora.ui.components.RolePlaceholderScreen(
-                    title = "Nuevo Producto", 
-                    subtitle = "Formulario de prenda (Issue #29)"
+                com.losindomables.liora.ui.seller.ui.product.ProductFormRoute(
+                    onNavigateBack = { navController.popBackStack() },
+                    onSwitchToCourse = {
+                        navController.navigate(AppRoutes.SELLER_NEW_COURSE) {
+                            popUpTo(AppRoutes.SELLER_NEW_PRODUCT) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
         }
 
         composable(AppRoutes.SELLER_NEW_COURSE) {
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
-                com.losindomables.liora.ui.components.RolePlaceholderScreen(
-                    title = "Nuevo Curso", 
-                    subtitle = "Formulario de curso (Issue #29)"
+                com.losindomables.liora.ui.seller.ui.course.CourseFormRoute(
+                    onNavigateBack = { navController.popBackStack() },
+                    onSwitchToProduct = {
+                        navController.navigate(AppRoutes.SELLER_NEW_PRODUCT) {
+                            popUpTo(AppRoutes.SELLER_NEW_COURSE) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToLesson = { courseId ->
+                        navController.navigate(AppRoutes.sellerNewLesson(courseId))
+                    }
+                )
+            }
+        }
+
+        composable(
+            route = AppRoutes.SELLER_NEW_LESSON,
+            arguments = listOf(navArgument("courseId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val courseId = backStackEntry.arguments?.getInt("courseId") ?: 0
+            RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
+                com.losindomables.liora.ui.seller.ui.course.LessonFormRoute(
+                    courseId = courseId,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }
