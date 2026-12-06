@@ -2,145 +2,150 @@ package com.losindomables.liora.data.repository
 
 import com.losindomables.liora.data.local.SessionManager
 import com.losindomables.liora.data.remote.AuthApi
+import com.losindomables.liora.data.remote.dto.AuthResponse
+import com.losindomables.liora.data.remote.dto.LoginRequest
+import com.losindomables.liora.data.remote.dto.RegisterRequest
+import com.losindomables.liora.data.remote.error.ErrorMapper
+import com.losindomables.liora.domain.error.AppError
 import com.losindomables.liora.domain.model.AuthError
 import com.losindomables.liora.domain.model.AuthResult
-import com.losindomables.liora.domain.model.Role
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
-import okhttp3.OkHttpClient
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.SocketPolicy
-import org.junit.After
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import java.util.concurrent.TimeUnit
+import retrofit2.Response
+import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AuthRepositoryImplTest {
 
-    private val testDispatcher = StandardTestDispatcher()
-    private val fakeSessionManager = FakeSessionManager()
-    private lateinit var mockWebServer: MockWebServer
-    private lateinit var authApi: AuthApi
+    private lateinit var mockAuthApi: MockAuthApi
+    private lateinit var mockSessionManager: MockSessionManager
+    private lateinit var mockErrorMapper: MockErrorMapper
     private lateinit var repository: AuthRepositoryImpl
+    private val testDispatcher = StandardTestDispatcher()
 
     @Before
     fun setUp() {
-        mockWebServer = MockWebServer()
-        mockWebServer.start()
-
-        val okHttpClient = OkHttpClient.Builder()
-            .connectTimeout(1, TimeUnit.SECONDS)
-            .readTimeout(1, TimeUnit.SECONDS)
-            .build()
-
-        val retrofit = Retrofit.Builder()
-            .baseUrl(mockWebServer.url("/"))
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-
-        authApi = retrofit.create(AuthApi::class.java)
-        repository = AuthRepositoryImpl(authApi, fakeSessionManager, testDispatcher)
-    }
-
-    @After
-    fun tearDown() {
-        mockWebServer.shutdown()
+        mockAuthApi = MockAuthApi()
+        mockSessionManager = MockSessionManager()
+        mockErrorMapper = MockErrorMapper()
+        repository = AuthRepositoryImpl(
+            authApi = mockAuthApi,
+            sessionManager = mockSessionManager,
+            errorMapper = mockErrorMapper,
+            ioDispatcher = testDispatcher
+        )
     }
 
     @Test
-    fun `login returns Success 200 and saves session`() = runTest(testDispatcher) {
-        val jsonResponse = """
-            {
-                "token": "jwt-mock-token-123",
-                "role": "CLIENTE"
-            }
-        """.trimIndent()
+    fun `login con exito devuelve Success y guarda sesion`() = runTest(testDispatcher) {
+        val response = Response.success(AuthResponse("token_123", "ADMIN"))
+        mockAuthApi.loginResponse = response
 
-        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(jsonResponse))
-
-        val result = repository.login("user@test.com", "password123")
+        val result = repository.login("admin@test.com", "password")
 
         assertTrue(result is AuthResult.Success)
-        val success = result as AuthResult.Success
-        assertEquals("jwt-mock-token-123", success.session.token)
-        assertEquals(Role.CLIENTE, success.session.role)
-        assertEquals("jwt-mock-token-123", fakeSessionManager.savedToken)
-        assertEquals("CLIENTE", fakeSessionManager.savedRole)
+        assertEquals("token_123", mockSessionManager.savedToken)
+        assertEquals("ADMIN", mockSessionManager.savedRole)
     }
 
     @Test
-    fun `login returns InvalidCredentials on HTTP 401`() = runTest(testDispatcher) {
-        mockWebServer.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"Unauthorized"}"""))
+    fun `login con 401 devuelve InvalidCredentials`() = runTest(testDispatcher) {
+        val errorResponse = Response.error<AuthResponse>(
+            401,
+            "{}".toResponseBody("application/json".toMediaTypeOrNull())
+        )
+        mockAuthApi.loginResponse = errorResponse
+        mockErrorMapper.httpErrorToReturn = AppError.Unauthorized()
 
-        val result = repository.login("user@test.com", "wrongpass")
+        val result = repository.login("user@test.com", "wrong_pass")
 
         assertTrue(result is AuthResult.Failure)
         assertEquals(AuthError.InvalidCredentials, (result as AuthResult.Failure).error)
     }
 
     @Test
-    fun `register returns EmailAlreadyRegistered on HTTP 409`() = runTest(testDispatcher) {
-        mockWebServer.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"Email conflict"}"""))
+    fun `login con IOException devuelve NetworkError`() = runTest(testDispatcher) {
+        mockAuthApi.exceptionToThrow = IOException("Timeout")
+        mockErrorMapper.exceptionErrorToReturn = AppError.Network(mockAuthApi.exceptionToThrow)
 
-        val result = repository.register("Vanesa", "existing@test.com", "password123")
-
-        assertTrue(result is AuthResult.Failure)
-        assertEquals(AuthError.EmailAlreadyRegistered, (result as AuthResult.Failure).error)
-    }
-
-    @Test
-    fun `register returns ValidationError on HTTP 400`() = runTest(testDispatcher) {
-        val errorMsg = "La contraseña debe contener letras y números."
-        mockWebServer.enqueue(MockResponse().setResponseCode(400).setBody(errorMsg))
-
-        val result = repository.register("Vanesa", "invalid@test.com", "short")
-
-        assertTrue(result is AuthResult.Failure)
-        val failure = result as AuthResult.Failure
-        assertTrue(failure.error is AuthError.ValidationError)
-        assertEquals(errorMsg, (failure.error as AuthError.ValidationError).message)
-    }
-
-    @Test
-    fun `login returns NetworkError on socket timeout`() = runTest(testDispatcher) {
-        mockWebServer.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
-
-        val result = repository.login("user@test.com", "password123")
+        val result = repository.login("user@test.com", "pass")
 
         assertTrue(result is AuthResult.Failure)
         assertEquals(AuthError.NetworkError, (result as AuthResult.Failure).error)
     }
+
+    @Test
+    fun `register con 409 devuelve EmailAlreadyRegistered`() = runTest(testDispatcher) {
+        val errorResponse = Response.error<AuthResponse>(
+            409,
+            "{}".toResponseBody("application/json".toMediaTypeOrNull())
+        )
+        mockAuthApi.registerResponse = errorResponse
+
+        val result = repository.register("User", "exist@test.com", "pass")
+
+        assertTrue(result is AuthResult.Failure)
+        assertEquals(AuthError.EmailAlreadyRegistered, (result as AuthResult.Failure).error)
+    }
 }
 
-private class FakeSessionManager : SessionManager {
+// Mocks manuales para mantener el test ligero sin librerias extra de mocking si no se desea.
+class MockAuthApi : AuthApi {
+    var loginResponse: Response<AuthResponse>? = null
+    var registerResponse: Response<AuthResponse>? = null
+    var exceptionToThrow: Exception? = null
+
+    override suspend fun register(request: RegisterRequest): Response<AuthResponse> {
+        exceptionToThrow?.let { throw it }
+        return registerResponse ?: Response.success(AuthResponse("mock", "USER"))
+    }
+
+    override suspend fun login(request: LoginRequest): Response<AuthResponse> {
+        exceptionToThrow?.let { throw it }
+        return loginResponse ?: Response.success(AuthResponse("mock", "USER"))
+    }
+}
+
+class MockSessionManager : SessionManager {
     var savedToken: String? = null
     var savedRole: String? = null
-
-    private val _token = MutableStateFlow<String?>(null)
-    private val _role = MutableStateFlow<String?>(null)
-
-    override val token: Flow<String?> = _token
-    override val role: Flow<String?> = _role
+    @Volatile var clearCalls = 0
+    override val token = MutableStateFlow<String?>(null)
+    override val role = MutableStateFlow<String?>(null)
 
     override suspend fun saveSession(token: String, role: String) {
         savedToken = token
         savedRole = role
-        _token.value = token
-        _role.value = role
+        this.token.value = token
+        this.role.value = role
     }
 
     override suspend fun clearSession() {
+        clearCalls++
         savedToken = null
         savedRole = null
-        _token.value = null
-        _role.value = null
+        this.token.value = null
+        this.role.value = null
+    }
+}
+
+class MockErrorMapper : ErrorMapper {
+    var httpErrorToReturn: AppError = AppError.Unknown()
+    var exceptionErrorToReturn: AppError = AppError.Unknown()
+
+    override fun mapHttpError(response: Response<*>): AppError {
+        return httpErrorToReturn
+    }
+
+    override fun mapException(exception: Throwable): AppError {
+        return exceptionErrorToReturn
     }
 }

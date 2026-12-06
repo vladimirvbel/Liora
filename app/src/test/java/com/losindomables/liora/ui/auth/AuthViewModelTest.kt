@@ -7,9 +7,11 @@ import com.losindomables.liora.domain.model.Role
 import com.losindomables.liora.domain.repository.AuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -46,6 +48,7 @@ class AuthViewModelTest {
         viewModel.onPasswordChanged("short")
 
         viewModel.onLoginSubmitted()
+        testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertNotNull(state.emailError)
@@ -70,14 +73,27 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `onLoginSubmitted ignores duplicate calls while loading`() = runTest {
+    fun `onLoginSubmitted ignores duplicate calls while loading`() = runTest(testDispatcher) {
         viewModel.onEmailChanged("user@test.com")
         viewModel.onPasswordChanged("password123")
 
-        viewModel.onLoginSubmitted()
-        viewModel.onLoginSubmitted() // Duplicate call while loading
+        // Configuramos el fake con delay para que el ViewModel pase por estado 'Loading'
+        // real en el test.
+        fakeRepository.simulateDelay = true
 
+        // Primer intento, se lanza
+        viewModel.onLoginSubmitted()
+
+        // Avanzamos muy poco el tiempo, apenas entra en loading pero no termina el repositorio
+        advanceTimeBy(10)
+
+        // Segundo intento, como viewModel ya está en loading, debería ignorarlo
+        viewModel.onLoginSubmitted()
+
+        // Avanzamos hasta que termine el delay del primer intento
         testDispatcher.scheduler.advanceUntilIdle()
+
+        // Solo debe haber entrado una vez
         assertEquals(1, fakeRepository.loginCallCount)
     }
 
@@ -88,6 +104,7 @@ class AuthViewModelTest {
         viewModel.onPasswordChanged("password123")
 
         viewModel.onRegisterSubmitted()
+        testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertNotNull(state.nameError)
@@ -114,16 +131,19 @@ private class FakeAuthRepository : AuthRepository {
     var registerCallCount = 0
     var loginResult: AuthResult = AuthResult.Failure(AuthError.NetworkError)
     var registerResult: AuthResult = AuthResult.Failure(AuthError.NetworkError)
+    var simulateDelay = false
 
     override val activeSession: Flow<AuthSession?> = flowOf(null)
 
     override suspend fun register(name: String, email: String, password: String): AuthResult {
         registerCallCount++
+        if(simulateDelay) delay(100)
         return registerResult
     }
 
     override suspend fun login(email: String, password: String): AuthResult {
         loginCallCount++
+        if(simulateDelay) delay(100)
         return loginResult
     }
 
