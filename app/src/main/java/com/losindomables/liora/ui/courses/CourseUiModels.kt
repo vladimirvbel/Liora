@@ -3,6 +3,7 @@ package com.losindomables.liora.ui.courses
 import com.losindomables.liora.courses.domain.Course
 import com.losindomables.liora.courses.domain.Lesson
 import com.losindomables.liora.domain.model.AppError
+import com.losindomables.liora.domain.error.AppError as DomainAppError
 
 /**
  * Filtro de pestañas en la pantalla "Mis cursos".
@@ -34,7 +35,7 @@ data class LessonUi(
     val id: String,
     val title: String,
     val description: String,
-    val videoUrl: String,
+    val videoUrl: String?,
     val order: Int,
     val durationLabel: String
 )
@@ -101,9 +102,18 @@ fun Lesson.toUi(): LessonUi = LessonUi(
     durationLabel = durationLabel
 )
 
-internal fun Throwable.toCourseAppError(): AppError =
-    if (message?.contains("no encontrado", ignoreCase = true) == true) {
-        AppError.NotFound
-    } else {
-        AppError.NetworkError(message)
+internal fun Throwable.toCourseAppError(): AppError {
+    return when (this) {
+        is DomainAppError.NotFound -> AppError.NotFound
+        is DomainAppError.Network -> AppError.NetworkError(this.message)
+        is DomainAppError.Server -> AppError.ServerError(this.code, this.message)
+        is DomainAppError.Unauthorized -> AppError.ServerError(401, this.message)
+        is DomainAppError.Forbidden -> AppError.ServerError(403, "Acceso denegado: no tienes los permisos requeridos")
+        is DomainAppError.Unknown -> AppError.UnknownError(this.message)
+        else -> if (message?.contains("no encontrado", ignoreCase = true) == true) {
+            AppError.NotFound
+        } else {
+            AppError.NetworkError(message)
+        }
     }
+}

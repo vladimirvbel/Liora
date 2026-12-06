@@ -43,6 +43,7 @@
     <string name="course_player_back">Regresar</string>
     <string name="course_player_preview_placeholder">Vista previa del reproductor de video</string>
     <string name="course_player_video_error">No se pudo cargar el video</string>
+    <string name="course_player_video_not_available">Video no disponible</string>
     <string name="course_player_now_playing">Reproduciendo ahora</string>
     <string name="course_player_progress_percent">%1$d%%</string>
     <string name="course_player_progress_label">COMPLETO</string>

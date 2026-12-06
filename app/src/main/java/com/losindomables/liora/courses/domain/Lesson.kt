@@ -8,7 +8,7 @@ data class Lesson(
     val courseId: String,
     val title: String,
     val description: String,
-    val videoUrl: String,
+    val videoUrl: String?,
     val order: Int,
     val durationLabel: String = ""
 )

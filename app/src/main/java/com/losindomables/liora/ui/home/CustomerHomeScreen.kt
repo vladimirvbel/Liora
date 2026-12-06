@@ -1,9 +1,19 @@
 package com.losindomables.liora.ui.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -63,7 +73,7 @@ fun CustomerHomeScreen(
     ) { paddingValues ->
         NavHost(
             navController = navController,
-            startDestination = AppRoutes.CATALOG, // Comienza en la tienda/catálogo
+            startDestination = AppRoutes.CUSTOMER_START, // Comienza en el Inicio real
             modifier = Modifier.padding(paddingValues)
         ) {
             // Main Tabs
@@ -80,6 +90,13 @@ fun CustomerHomeScreen(
                 )
             }
             composable(AppRoutes.COURSES) {
+                PublicCoursesPlaceholderScreen(
+                    onNavigateToMyCourses = {
+                        navController.navigate(AppRoutes.MY_COURSES)
+                    }
+                )
+            }
+            composable(AppRoutes.MY_COURSES) {
                 val coursesViewModel: CoursesViewModel = viewModel(
                     factory = CoursesViewModel.Factory(courseRepository)
                 )
@@ -87,10 +104,9 @@ fun CustomerHomeScreen(
                     viewModel = coursesViewModel,
                     onCourseClick = onNavigateToCourse,
                     onBackClick = {
-                        navController.navigate(AppRoutes.CATALOG) {
-                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        navController.navigate(AppRoutes.COURSES) {
+                            popUpTo(AppRoutes.COURSES) { inclusive = true }
                             launchSingleTop = true
-                            restoreState = true
                         }
                     },
                     onProfileClick = {
@@ -108,6 +124,33 @@ fun CustomerHomeScreen(
             composable(AppRoutes.PROFILE) {
                 RolePlaceholderScreen("Perfil", "Ajustes y cuenta", onLogoutClick = onLogoutClick)
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PublicCoursesPlaceholderScreen(onNavigateToMyCourses: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Catálogo de Cursos") },
+                actions = {
+                    IconButton(onClick = onNavigateToMyCourses) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                            contentDescription = "Mis cursos"
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Catálogo público de cursos (En construcción)")
         }
     }
 }

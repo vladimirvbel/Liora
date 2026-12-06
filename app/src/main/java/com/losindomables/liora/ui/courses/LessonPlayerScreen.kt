@@ -143,10 +143,12 @@ fun LessonPlayerScreen(
     val selectedLesson = (uiState as? UiState.Success)?.data?.selectedLesson
     LaunchedEffect(selectedLesson?.id, selectedLesson?.videoUrl) {
         selectedLesson?.let { lesson ->
-            player.prepare(
-                url = lesson.videoUrl,
-                startPositionMs = viewModel.getSavedPositionMs()
-            )
+            if (lesson.videoUrl != null) {
+                player.prepare(
+                    url = lesson.videoUrl,
+                    startPositionMs = viewModel.getSavedPositionMs()
+                )
+            }
         }
     }
 
@@ -165,7 +167,9 @@ fun LessonPlayerScreen(
         onRetry = viewModel::retry,
         onRetryVideo = {
             selectedLesson?.let { lesson ->
-                player.prepare(lesson.videoUrl, viewModel.getSavedPositionMs())
+                if (lesson.videoUrl != null) {
+                    player.prepare(lesson.videoUrl, viewModel.getSavedPositionMs())
+                }
             }
         },
         onLessonSelected = viewModel::onLessonSelected,
@@ -243,6 +247,7 @@ fun LessonPlayerScreenContent(
                 durationMs = durationMs,
                 isBuffering = isBuffering,
                 hasPlaybackError = hasPlaybackError,
+                hasNoVideoUrl = content.selectedLesson?.videoUrl == null,
                 isFullscreen = true,
                 onPlayPauseClick = onPlayPauseClick,
                 onSeekTo = onSeekTo,
@@ -299,6 +304,7 @@ fun LessonPlayerScreenContent(
                                 durationMs = durationMs,
                                 isBuffering = isBuffering,
                                 hasPlaybackError = hasPlaybackError,
+                                hasNoVideoUrl = uiState.data.selectedLesson?.videoUrl == null,
                                 isFullscreen = false,
                                 onPlayPauseClick = onPlayPauseClick,
                                 onSeekTo = onSeekTo,
@@ -458,6 +464,7 @@ private fun VideoPlayerCard(
     durationMs: Long,
     isBuffering: Boolean,
     hasPlaybackError: Boolean,
+    hasNoVideoUrl: Boolean,
     isFullscreen: Boolean,
     onPlayPauseClick: () -> Unit,
     onSeekTo: (Long) -> Unit,
@@ -502,7 +509,19 @@ private fun VideoPlayerCard(
     ) {
         videoContent(Modifier.fillMaxSize())
 
-        if (hasPlaybackError) {
+        if (hasNoVideoUrl) {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.course_player_video_not_available),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else if (hasPlaybackError) {
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1027,7 +1046,7 @@ private val previewPlayerContent = LessonPlayerContentUi(
             id = "c1-l1",
             title = "Herramientas y Materiales",
             description = "Reglas curvas, papel trazo y alfileres.",
-            videoUrl = "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4",
+            videoUrl = null,
             order = 1,
             durationLabel = "12 min"
         ),
@@ -1035,7 +1054,7 @@ private val previewPlayerContent = LessonPlayerContentUi(
             id = "c1-l2",
             title = "Corte y Confección",
             description = "Cómo medir contorno de busto, cintura y cadera.",
-            videoUrl = "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4",
+            videoUrl = null,
             order = 2,
             durationLabel = "24 min"
         ),
@@ -1043,7 +1062,7 @@ private val previewPlayerContent = LessonPlayerContentUi(
             id = "c1-l3",
             title = "Ensamblaje y Costura recta",
             description = "Acabados limpios en máquina.",
-            videoUrl = "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4",
+            videoUrl = null,
             order = 3,
             durationLabel = "30 min"
         )
