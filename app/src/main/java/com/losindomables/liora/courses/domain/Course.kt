@@ -9,5 +9,6 @@ data class Course(
     val description: String,
     val thumbnailUrl: String?,
     val instructorName: String,
-    val lessons: List<Lesson> = emptyList()
+    val lessons: List<Lesson> = emptyList(),
+    val progressPercent: Int = 0
 )

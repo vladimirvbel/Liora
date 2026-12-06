@@ -20,8 +20,15 @@ class CoursesViewModel(
     private val _uiState = MutableStateFlow<UiState<List<CourseUi>>>(UiState.Loading)
     val uiState: StateFlow<UiState<List<CourseUi>>> = _uiState.asStateFlow()
 
+    private val _selectedFilter = MutableStateFlow(CourseFilter.IN_PROGRESS)
+    val selectedFilter: StateFlow<CourseFilter> = _selectedFilter.asStateFlow()
+
     init {
         loadCourses()
+    }
+
+    fun onFilterSelected(filter: CourseFilter) {
+        _selectedFilter.value = filter
     }
 
     fun retry() {

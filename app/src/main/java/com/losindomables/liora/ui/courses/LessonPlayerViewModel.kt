@@ -58,6 +58,25 @@ class LessonPlayerViewModel(
 
     fun getSavedPositionMs(): Long = savedStateHandle.get<Long>(POSITION_MS_KEY) ?: 0L
 
+    fun onSendForumQuestion(questionText: String) {
+        val trimmed = questionText.trim()
+        if (trimmed.isEmpty()) return
+        val current = (_uiState.value as? UiState.Success)?.data ?: return
+        val newQuestion = CourseQuestionUi(
+            id = "q-${current.totalForumQuestionsCount + 1}",
+            authorHandle = "@tu",
+            timeAgo = "ahora",
+            question = trimmed,
+            tutorRepliesCount = 0
+        )
+        _uiState.value = UiState.Success(
+            current.copy(
+                forumQuestions = listOf(newQuestion) + current.forumQuestions,
+                totalForumQuestionsCount = current.totalForumQuestionsCount + 1
+            )
+        )
+    }
+
     private fun loadCourse() {
         viewModelScope.launch {
             _uiState.value = UiState.Loading

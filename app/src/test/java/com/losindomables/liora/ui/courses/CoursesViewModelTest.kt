@@ -45,7 +45,8 @@ class CoursesViewModelTest {
                         instructorName = "Liora",
                         lessons = listOf(
                             Lesson("l1", "c1", "Intro", "", "https://example.com/v.mp4", 1)
-                        )
+                        ),
+                        progressPercent = 65
                     ),
                     Course(
                         id = "c2",
@@ -69,7 +70,18 @@ class CoursesViewModelTest {
         assertEquals("c1", courses[0].id)
         assertEquals("Patronaje", courses[0].title)
         assertEquals(1, courses[0].lessonCount)
+        assertEquals(65, courses[0].progressPercent)
         assertEquals(1, fakeRepo.getCoursesCallCount)
+    }
+
+    @Test
+    fun `onFilterSelected updates selected filter between in progress and completed`() = runTest(testDispatcher) {
+        val fakeRepo = FakeCoursesTestRepository(coursesResult = Result.success(emptyList()))
+        val viewModel = CoursesViewModel(fakeRepo)
+
+        assertEquals(CourseFilter.IN_PROGRESS, viewModel.selectedFilter.value)
+        viewModel.onFilterSelected(CourseFilter.COMPLETED)
+        assertEquals(CourseFilter.COMPLETED, viewModel.selectedFilter.value)
     }
 
     @Test

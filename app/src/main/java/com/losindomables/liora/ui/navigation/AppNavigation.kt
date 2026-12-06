@@ -4,8 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -125,25 +128,45 @@ fun AppNavigation(
     }
     
     val sessionState by sessionFlow.collectAsState(initial = SessionState.Loading)
-    val currentRole = (sessionState as? SessionState.LoggedIn)?.role
+    var lastKnownRoleName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // Mantenemos el splash activo un tiempo mínimo para que la animación se aprecie
-    val isSplashFinished = remember { androidx.compose.runtime.mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        // 2000 ms (2 segundos) es ideal: permite que el ciclo de la aguja y el hilo se repita unas 3 veces.
-        kotlinx.coroutines.delay(2000L)
-        isSplashFinished.value = true
+    LaunchedEffect(sessionState) {
+        when (val state = sessionState) {
+            is SessionState.LoggedIn -> lastKnownRoleName = state.role.name
+            SessionState.LoggedOut -> lastKnownRoleName = null
+            SessionState.Loading -> Unit
+        }
     }
 
-    LaunchedEffect(sessionState, isSplashFinished.value) {
-        if (!isSplashFinished.value) return@LaunchedEffect
+    val currentRole = (sessionState as? SessionState.LoggedIn)?.role
+        ?: if (sessionState is SessionState.Loading) {
+            lastKnownRoleName?.let { runCatching { Role.valueOf(it) }.getOrNull() }
+        } else {
+            null
+        }
+
+    // Mantenemos el splash activo un tiempo mínimo solo en el arranque inicial (sobrevive a rotación)
+    var isSplashFinished by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(isSplashFinished) {
+        if (!isSplashFinished) {
+            // 2000 ms (2 segundos) es ideal: permite que el ciclo de la aguja y el hilo se repita unas 3 veces.
+            kotlinx.coroutines.delay(2000L)
+            isSplashFinished = true
+        }
+    }
+
+    LaunchedEffect(sessionState, isSplashFinished) {
+        if (!isSplashFinished) return@LaunchedEffect
 
         when (val state = sessionState) {
-            SessionState.Loading -> Unit // se queda en el splash
+            SessionState.Loading -> Unit // se queda en el splash o conserva ruta actual durante rotación
             is SessionState.LoggedIn -> {
-                onAuthSuccess()
-                navController.goToRoleHomeOrLogin(state.role)
+                val route = navController.currentDestination?.route
+                if (route == null || route == AuthRoutes.SPLASH || route == AuthRoutes.LOGIN || route == AuthRoutes.REGISTER) {
+                    onAuthSuccess()
+                    navController.goToRoleHomeOrLogin(state.role)
+                }
             }
             SessionState.LoggedOut -> {
                 val route = navController.currentDestination?.route

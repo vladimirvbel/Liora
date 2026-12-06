@@ -11,6 +11,7 @@ interface LessonPlayer {
     val currentPositionMs: StateFlow<Long>
     val durationMs: StateFlow<Long>
     val isBuffering: StateFlow<Boolean>
+    val hasError: StateFlow<Boolean>
 
     fun prepare(url: String, startPositionMs: Long = 0L)
     fun play()

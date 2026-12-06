@@ -85,7 +85,21 @@ fun CustomerHomeScreen(
                 )
                 CoursesScreen(
                     viewModel = coursesViewModel,
-                    onCourseClick = onNavigateToCourse
+                    onCourseClick = onNavigateToCourse,
+                    onBackClick = {
+                        navController.navigate(AppRoutes.CATALOG) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onProfileClick = {
+                        navController.navigate(AppRoutes.PROFILE) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                 )
             }
             composable(AppRoutes.ORDERS) {

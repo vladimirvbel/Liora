@@ -16,115 +16,122 @@ class FakeCourseRepository : CourseRepository {
 
     var mode: Mode = Mode.NORMAL
 
-    private val sampleVideoUrl =
+    private val sampleVideoUrl1 =
         "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4"
+    private val sampleVideoUrl2 =
+        "https://storage.googleapis.com/exoplayer-test-media-1/mp4/dizzy-with-tx3g.mp4"
+    private val sampleVideoUrl3 =
+        "https://storage.googleapis.com/exoplayer-test-media-1/mp4/frame-counter-one-hour.mp4"
 
     private val fakeCourses = listOf(
         Course(
             id = "course-1",
-            title = "Patronaje y Corte desde Cero",
-            description = "Aprende a tomar medidas exactas y trazar tus primeros patrones base.",
+            title = "Curso de costura de patrones básicos",
+            description = "Costura de Patrones Básicos, domina la costura de Patrones Básicos.",
             thumbnailUrl = "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=800&q=80",
             instructorName = "Atelier Liora",
+            progressPercent = 65,
             lessons = listOf(
                 Lesson(
                     id = "c1-l2",
                     courseId = "course-1",
-                    title = "Toma de medidas corporales",
-                    description = "Guía práctica para medir contorno de busto, cintura y cadera.",
-                    videoUrl = sampleVideoUrl,
+                    title = "Corte y Confección",
+                    description = "Toma de medidas y corte preciso sobre tela.",
+                    videoUrl = sampleVideoUrl2,
                     order = 2,
-                    durationLabel = "09:56"
+                    durationLabel = "24 min"
                 ),
                 Lesson(
                     id = "c1-l1",
                     courseId = "course-1",
-                    title = "Herramientas esenciales de patronaje",
+                    title = "Herramientas y Materiales",
                     description = "Reglas curvas, papel trazo, alfileres y preparación de mesa.",
-                    videoUrl = sampleVideoUrl,
+                    videoUrl = sampleVideoUrl1,
                     order = 1,
-                    durationLabel = "09:56"
+                    durationLabel = "12 min"
                 ),
                 Lesson(
                     id = "c1-l3",
                     courseId = "course-1",
-                    title = "Trazado del corpiño base",
-                    description = "Construye paso a paso tu plantilla base delantera y trasera.",
-                    videoUrl = sampleVideoUrl,
+                    title = "Ensamblaje y Costura recta",
+                    description = "Unión de piezas y acabados limpios en máquina.",
+                    videoUrl = sampleVideoUrl3,
                     order = 3,
-                    durationLabel = "09:56"
+                    durationLabel = "30 min"
                 )
             )
         ),
         Course(
             id = "course-2",
-            title = "Costura a Máquina para Principiantes",
-            description = "Domina puntadas rectas, remates, tensiones y acabados limpios en tela.",
+            title = "Aprende costura en máquina",
+            description = "Iniciación a la Costura a Máquina y acabados profesionales.",
             thumbnailUrl = "https://images.unsplash.com/photo-1605289355680-75fb41239154?auto=format&fit=crop&w=800&q=80",
             instructorName = "Sofía Méndez",
+            progressPercent = 65,
             lessons = listOf(
                 Lesson(
                     id = "c2-l1",
                     courseId = "course-2",
                     title = "Enhebrado y ajuste de tensión",
                     description = "Configura aguja, bobina e hilo superior sin enredos.",
-                    videoUrl = sampleVideoUrl,
+                    videoUrl = sampleVideoUrl1,
                     order = 1,
-                    durationLabel = "09:56"
+                    durationLabel = "15 min"
                 ),
                 Lesson(
                     id = "c2-l2",
                     courseId = "course-2",
                     title = "Costura francesa y sobrehilado",
                     description = "Acabados profesionales por el revés para telas delicadas.",
-                    videoUrl = sampleVideoUrl,
+                    videoUrl = sampleVideoUrl2,
                     order = 2,
-                    durationLabel = "09:56"
+                    durationLabel = "20 min"
                 ),
                 Lesson(
                     id = "c2-l3",
                     courseId = "course-2",
                     title = "Colocación de cierre invisible",
                     description = "Técnica precisa usando prensatelas para cierre invisible.",
-                    videoUrl = sampleVideoUrl,
+                    videoUrl = sampleVideoUrl3,
                     order = 3,
-                    durationLabel = "09:56"
+                    durationLabel = "25 min"
                 )
             )
         ),
         Course(
             id = "course-3",
-            title = "Confección de Vestido Wrap",
-            description = "Diseña, corta y confecciona un vestido cruzado con caída fluida.",
+            title = "Costura de Prendas para Niños",
+            description = "Costura prendas para niños. Patrones cómodos y confección paso a paso.",
             thumbnailUrl = "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80",
             instructorName = "Valentina Cruz",
+            progressPercent = 0,
             lessons = listOf(
                 Lesson(
                     id = "c3-l1",
                     courseId = "course-3",
-                    title = "Selección de tela y corte al bies",
-                    description = "Cómo aprovechar la caída natural del lino y el crepé.",
-                    videoUrl = sampleVideoUrl,
+                    title = "Selección de telas suaves y seguras",
+                    description = "Cómo elegir algodón y lino para prendas infantiles.",
+                    videoUrl = sampleVideoUrl1,
                     order = 1,
-                    durationLabel = "09:56"
+                    durationLabel = "14 min"
                 ),
                 Lesson(
                     id = "c3-l2",
                     courseId = "course-3",
-                    title = "Armado de escote y cintas",
-                    description = "Refuerzo con entretela y pespunte limpio en vistas.",
-                    videoUrl = sampleVideoUrl,
+                    title = "Armado de vestido infantil",
+                    description = "Unión de canesú, fruncido y costuras reforzadas.",
+                    videoUrl = sampleVideoUrl2,
                     order = 2,
-                    durationLabel = "09:56"
+                    durationLabel = "22 min"
                 ),
                 Lesson(
                     id = "c3-l3",
                     courseId = "course-3",
-                    title = "Dobladillo fino y planchado final",
-                    description = "Terminaciones de boutique listas para estrenar.",
-                    videoUrl = sampleVideoUrl,
+                    title = "Dobladillo y terminaciones finales",
+                    description = "Acabados resistentes al lavado y planchado final.",
+                    videoUrl = sampleVideoUrl3,
                     order = 3,
-                    durationLabel = "09:56"
+                    durationLabel = "18 min"
                 )
             )
         )

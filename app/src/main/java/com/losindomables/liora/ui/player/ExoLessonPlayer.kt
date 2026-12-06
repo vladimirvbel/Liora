@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -41,7 +42,6 @@ class ExoLessonPlayer(context: Context) : LessonPlayer {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var positionPollingJob: Job? = null
-    private var preparedUrl: String? = null
     private var isReleased = false
 
     private val _isPlaying = MutableStateFlow(false)
@@ -55,6 +55,9 @@ class ExoLessonPlayer(context: Context) : LessonPlayer {
 
     private val _isBuffering = MutableStateFlow(false)
     override val isBuffering: StateFlow<Boolean> = _isBuffering.asStateFlow()
+
+    private val _hasError = MutableStateFlow(false)
+    override val hasError: StateFlow<Boolean> = _hasError.asStateFlow()
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -84,6 +87,13 @@ class ExoLessonPlayer(context: Context) : LessonPlayer {
         ) {
             syncPlaybackMetrics()
         }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _isBuffering.value = false
+            _isPlaying.value = false
+            _hasError.value = true
+            stopPositionPolling()
+        }
     }
 
     init {
@@ -92,27 +102,23 @@ class ExoLessonPlayer(context: Context) : LessonPlayer {
 
     override fun prepare(url: String, startPositionMs: Long) {
         if (isReleased || url.isBlank()) return
-        if (preparedUrl == url && exoPlayer.playbackState != Player.STATE_IDLE) {
-            if (startPositionMs > 0L && exoPlayer.currentPosition == 0L) {
-                exoPlayer.seekTo(startPositionMs)
-                _currentPositionMs.value = startPositionMs
-            }
-            return
-        }
-        preparedUrl = url
+        stopPositionPolling()
         exoPlayer.playWhenReady = false
         _isPlaying.value = false
-        _currentPositionMs.value = startPositionMs.coerceAtLeast(0L)
+        _hasError.value = false
+        val safeStart = startPositionMs.coerceAtLeast(0L)
+        _currentPositionMs.value = safeStart
         _durationMs.value = 0L
-        exoPlayer.setMediaItem(MediaItem.fromUri(url))
-        if (startPositionMs > 0L) {
-            exoPlayer.seekTo(startPositionMs)
-        }
+        exoPlayer.setMediaItem(MediaItem.fromUri(url), safeStart)
         exoPlayer.prepare()
     }
 
     override fun play() {
         if (isReleased) return
+        if (exoPlayer.playbackState == Player.STATE_IDLE && exoPlayer.currentMediaItem != null) {
+            _hasError.value = false
+            exoPlayer.prepare()
+        }
         if (exoPlayer.playbackState == Player.STATE_ENDED) {
             exoPlayer.seekTo(0L)
         }
