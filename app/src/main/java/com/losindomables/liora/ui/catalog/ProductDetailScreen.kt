@@ -7,6 +7,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -51,7 +52,7 @@ fun ProductDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Regresar"
                         )
                     }
@@ -75,10 +76,10 @@ fun ProductDetailScreen(
 
 @Composable
 fun ProductDetailScreenContent(
+    modifier: Modifier = Modifier,
     uiState: UiState<Product>,
     isServerWakingUp: Boolean = false,
-    onRetry: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onRetry: () -> Unit = {}
 ) {
     var selectedImageForZoom by remember { mutableStateOf<String?>(null) }
     var selectedSize by remember { mutableStateOf<String?>(null) }
@@ -200,7 +201,7 @@ fun ProductDetailScreenContent(
                                 val isSelected = selectedSize == size
                                 Surface(
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.clickable {
                                         selectedSize = if (isSelected) null else size
                                     }
