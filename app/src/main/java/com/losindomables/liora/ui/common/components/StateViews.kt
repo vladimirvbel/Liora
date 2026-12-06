@@ -14,12 +14,26 @@ import com.losindomables.liora.ui.common.toUserMessage
 import com.losindomables.liora.ui.components.SewingLoadingAnimation
 
 @Composable
-fun LoadingView(modifier: Modifier = Modifier) {
-    Box(
+fun LoadingView(
+    modifier: Modifier = Modifier,
+    message: String? = null
+) {
+    Column(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SewingLoadingAnimation()
+        if (!message.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 32.dp)
+            )
+        }
     }
 }
 
