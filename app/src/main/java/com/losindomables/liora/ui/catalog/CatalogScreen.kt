@@ -24,9 +24,11 @@ fun CatalogScreen(
     onProductClick: (Long) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isServerWakingUp by viewModel.isServerWakingUp.collectAsStateWithLifecycle()
 
     CatalogScreenContent(
         uiState = uiState,
+        isServerWakingUp = isServerWakingUp,
         onProductClick = onProductClick,
         onRetry = viewModel::retry
     )
@@ -35,11 +37,14 @@ fun CatalogScreen(
 @Composable
 fun CatalogScreenContent(
     uiState: UiState<List<Product>>,
+    isServerWakingUp: Boolean = false,
     onProductClick: (Long) -> Unit,
     onRetry: () -> Unit
 ) {
     when (uiState) {
-        is UiState.Loading -> LoadingView()
+        is UiState.Loading -> LoadingView(
+            message = if (isServerWakingUp) stringResource(R.string.server_waking_up) else null
+        )
         is UiState.Error -> ErrorView(error = uiState.error, onRetry = onRetry)
         is UiState.Success -> {
             if (uiState.data.isEmpty()) {

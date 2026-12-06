@@ -8,6 +8,7 @@
     <string name="error_validation">Por favor, revisa los siguientes campos:</string>
     <string name="error_unknown">Ocurrió un error inesperado.</string>
     <string name="retry">Reintentar</string>
+    <string name="server_waking_up">El servidor está despertando, esto puede tardar unos segundos…</string>
     <string name="catalog_empty">No hay productos disponibles por ahora.</string>
     <string name="product_out_of_stock">Agotado</string>
     <string name="product_sizes">Tallas:</string>
