@@ -87,11 +87,7 @@ fun CustomerHomeScreen(
                 RolePlaceholderScreen("Perfil", "Ajustes y cuenta", onLogoutClick = onLogoutClick)
             }
 
-            // Detail Screens
-            composable(AppRoutes.PRODUCT_DETAIL) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id")
-                RolePlaceholderScreen("Detalle de Prenda", "ID: $id (Issue #27)")
-            }
+            // Detail Screens (el detalle de producto vive en el NavHost raíz en AppNavigation)
             composable(AppRoutes.LESSON_DETAIL) { backStackEntry ->
                 val id = backStackEntry.arguments?.getString("courseId")
                 RolePlaceholderScreen("Reproductor de Lección", "ID: $id (Issue #28)")

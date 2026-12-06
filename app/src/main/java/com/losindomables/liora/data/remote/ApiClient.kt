@@ -16,12 +16,12 @@ import java.util.concurrent.TimeUnit
  * configuración se aplique correctamente al momento de usarlas.
  */
 class ApiClient(
-    private val baseUrl: String = "http://10.0.2.2:3000/", // Cambiar a la URL en producción. 10.0.2.2 es para emuladores
+    private val baseUrl: String = "https://liora-api-backend-1.onrender.com/",
     private val gson: Gson,
     private val authInterceptor: Interceptor,
     private val retryInterceptor: Interceptor,
     private val unauthorizedInterceptor: Interceptor,
-    private val isDebug: Boolean = true
+    private val isDebug: Boolean = false
 ) {
     val okHttpClient: OkHttpClient by lazy {
         val builder = OkHttpClient.Builder()

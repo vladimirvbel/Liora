@@ -4,10 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.losindomables.liora.catalog.data.ProductRepository
 import com.losindomables.liora.catalog.domain.Product
-import com.losindomables.liora.domain.error.AppException
-import com.losindomables.liora.domain.model.AppError
-import com.losindomables.liora.domain.error.AppError as DomainAppError
 import com.losindomables.liora.ui.common.UiState
+import com.losindomables.liora.ui.common.toCatalogModelError
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +26,9 @@ class CatalogViewModel(
     private val _isLoadingMore = MutableStateFlow(false)
     val isLoadingMore: StateFlow<Boolean> = _isLoadingMore.asStateFlow()
 
+    private val _loadMoreError = MutableStateFlow(false)
+    val loadMoreError: StateFlow<Boolean> = _loadMoreError.asStateFlow()
+
     private val _isServerWakingUp = MutableStateFlow(false)
     val isServerWakingUp: StateFlow<Boolean> = _isServerWakingUp.asStateFlow()
 
@@ -37,6 +38,8 @@ class CatalogViewModel(
         private set
 
     private var coldStartJob: Job? = null
+    private var fetchJob: Job? = null
+    private var loadMoreJob: Job? = null
 
     init {
         loadProducts()
@@ -51,9 +54,14 @@ class CatalogViewModel(
     }
 
     private fun fetchProducts(isPullToRefresh: Boolean) {
+        // Cancelar cualquier paginación o carga previa para evitar condiciones de carrera al refrescar.
+        loadMoreJob?.cancel()
+        fetchJob?.cancel()
         coldStartJob?.cancel()
+
         _isServerWakingUp.value = false
         _isLoadingMore.value = false
+        _loadMoreError.value = false
         currentPage = 0
         isLastPage = false
 
@@ -70,7 +78,7 @@ class CatalogViewModel(
             }
         }
 
-        viewModelScope.launch {
+        fetchJob = viewModelScope.launch {
             productRepository.getProducts(page = 0, size = pageSize)
                 .onSuccess { pagedResult ->
                     coldStartJob?.cancel()
@@ -83,8 +91,7 @@ class CatalogViewModel(
                     coldStartJob?.cancel()
                     _isServerWakingUp.value = false
                     _isRefreshing.value = false
-                    val modelError = mapThrowableToModelError(exception)
-                    _uiState.value = UiState.Error(modelError)
+                    _uiState.value = UiState.Error(exception.toCatalogModelError())
                 }
         }
     }
@@ -94,10 +101,11 @@ class CatalogViewModel(
             return
         }
 
+        _loadMoreError.value = false
         _isLoadingMore.value = true
         val nextPage = currentPage + 1
 
-        viewModelScope.launch {
+        loadMoreJob = viewModelScope.launch {
             productRepository.getProducts(page = nextPage, size = pageSize)
                 .onSuccess { pagedResult ->
                     _isLoadingMore.value = false
@@ -108,29 +116,12 @@ class CatalogViewModel(
                 }
                 .onFailure {
                     _isLoadingMore.value = false
+                    _loadMoreError.value = true
                 }
         }
     }
 
     fun retry() {
         loadProducts()
-    }
-
-    private fun mapThrowableToModelError(exception: Throwable): AppError {
-        val domainError = (exception as? AppException)?.appError
-        return when (domainError) {
-            is DomainAppError.Network -> AppError.NetworkError(domainError.exception?.message ?: exception.message)
-            is DomainAppError.Server -> AppError.ServerError(domainError.code)
-            is DomainAppError.NotFound -> AppError.NotFound
-            is DomainAppError.Unknown -> AppError.UnknownError(domainError.message ?: exception.message)
-            null -> {
-                if (exception.message?.contains("no encontrado", ignoreCase = true) == true) {
-                    AppError.NotFound
-                } else {
-                    AppError.NetworkError(exception.message)
-                }
-            }
-            else -> AppError.UnknownError(exception.message)
-        }
     }
 }

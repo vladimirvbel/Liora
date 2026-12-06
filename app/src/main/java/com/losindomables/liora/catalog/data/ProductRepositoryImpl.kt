@@ -5,6 +5,7 @@ import com.losindomables.liora.catalog.domain.Product
 import com.losindomables.liora.data.remote.api.CatalogApiService
 import com.losindomables.liora.data.remote.dto.toDomain
 import com.losindomables.liora.data.remote.error.ErrorMapper
+import com.losindomables.liora.domain.error.AppError
 import com.losindomables.liora.domain.error.AppException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,7 @@ class ProductRepositoryImpl(
                         val pagedDomain = body.toDomain { it.toDomain() }
                         Result.success(pagedDomain)
                     } else {
-                        Result.failure(IllegalStateException("Cuerpo de respuesta vacío del servidor."))
+                        Result.failure(AppException(AppError.Server(response.code())))
                     }
                 } else {
                     val appError = errorMapper.mapHttpError(response)
@@ -51,7 +52,7 @@ class ProductRepositoryImpl(
                     if (body != null) {
                         Result.success(body.toDomain())
                     } else {
-                        Result.failure(IllegalStateException("Producto no encontrado o respuesta vacía."))
+                        Result.failure(AppException(AppError.NotFound))
                     }
                 } else {
                     val appError = errorMapper.mapHttpError(response)

@@ -2,6 +2,7 @@ package com.losindomables.liora.di
 
 import android.content.Context
 import com.google.gson.GsonBuilder
+import com.losindomables.liora.BuildConfig
 import com.losindomables.liora.catalog.data.ProductRepository
 import com.losindomables.liora.catalog.data.ProductRepositoryImpl
 import com.losindomables.liora.data.local.SessionManager
@@ -58,13 +59,12 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val apiClient: ApiClient by lazy {
         ApiClient(
-            // En caso de que se necesite producción, se cambia aquí la Base URL
-            baseUrl = "http://10.0.2.2:3000/",
+            baseUrl = "https://liora-api-backend-1.onrender.com/",
             gson = gson,
             authInterceptor = AuthInterceptor(sessionManager),
             retryInterceptor = RetryInterceptor(),
             unauthorizedInterceptor = UnauthorizedInterceptor(sessionManager, sessionEvents, gson),
-            isDebug = true
+            isDebug = BuildConfig.DEBUG
         )
     }
 

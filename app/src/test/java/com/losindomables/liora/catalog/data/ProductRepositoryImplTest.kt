@@ -94,6 +94,30 @@ class ProductRepositoryImplTest {
         assertEquals(42L, product.id)
         assertEquals("Camisa de Lino", product.name)
     }
+
+    @Test
+    fun `getProducts returns Server error when body is null`() = runTest {
+        fakeApiService.getProductsResponse = Response.success(null)
+
+        val result = repository.getProducts(page = 0, size = 10)
+
+        assertTrue(result.isFailure)
+        val exception = result.exceptionOrNull()
+        assertTrue(exception is AppException)
+        assertEquals(AppError.Server(200), (exception as AppException).appError)
+    }
+
+    @Test
+    fun `getProduct returns NotFound error when body is null`() = runTest {
+        fakeApiService.getProductByIdResponse = Response.success(null)
+
+        val result = repository.getProduct(99L)
+
+        assertTrue(result.isFailure)
+        val exception = result.exceptionOrNull()
+        assertTrue(exception is AppException)
+        assertEquals(AppError.NotFound, (exception as AppException).appError)
+    }
 }
 
 private class FakeCatalogApiService : CatalogApiService {

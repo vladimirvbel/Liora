@@ -10,8 +10,10 @@
     <string name="retry">Reintentar</string>
     <string name="server_waking_up">El servidor está despertando, esto puede tardar unos segundos…</string>
     <string name="catalog_empty">No hay productos disponibles por ahora.</string>
+    <string name="catalog_load_more_error">No se pudieron cargar más productos.</string>
     <string name="product_out_of_stock">Agotado</string>
     <string name="product_sizes">Tallas:</string>
+    <string name="product_no_image">Sin imagen disponible</string>
 
     <!-- Errores de validación de formularios del vendedor -->
     <string name="seller_error_required">Este campo es obligatorio.</string>

@@ -1,6 +1,8 @@
 package com.losindomables.liora.ui.common.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,9 +44,11 @@ fun EmptyView(
     message: String,
     modifier: Modifier = Modifier
 ) {
+    // verticalScroll permite que PullToRefreshBox capture el gesto de arrastre incluso sin contenido.
     Box(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -66,6 +70,7 @@ fun ErrorView(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally

@@ -17,18 +17,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.losindomables.liora.R
 import com.losindomables.liora.catalog.domain.Product
 import com.losindomables.liora.catalog.domain.formattedPrice
 import com.losindomables.liora.ui.common.UiState
 import com.losindomables.liora.ui.common.components.ErrorView
 import com.losindomables.liora.ui.common.components.LoadingView
+import com.losindomables.liora.ui.components.LioraProductImage
 import com.losindomables.liora.ui.components.ZoomableImageDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,22 +106,32 @@ fun ProductDetailScreenContent(
                     .verticalScroll(rememberScrollState())
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(4f / 5f)
-                    ) { page ->
-                        AsyncImage(
-                            model = product.images[page].url,
+                    if (product.images.isEmpty()) {
+                        LioraProductImage(
+                            imageUrl = null,
                             contentDescription = product.name,
-                            contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .fillMaxSize()
-                                .clickable {
-                                    selectedImageForZoom = product.images[page].url
-                                }
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 5f)
                         )
+                    } else {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 5f)
+                        ) { page ->
+                            val imageUrl = product.images[page].url
+                            LioraProductImage(
+                                imageUrl = imageUrl,
+                                contentDescription = product.name,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clickable {
+                                        selectedImageForZoom = imageUrl
+                                    }
+                            )
+                        }
                     }
 
                     if (product.images.size > 1) {

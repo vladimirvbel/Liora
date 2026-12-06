@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.losindomables.liora.R
 import com.losindomables.liora.domain.error.AppError
+import com.losindomables.liora.domain.error.AppException
 import com.losindomables.liora.domain.model.AppError as ModelAppError
 
 /**
@@ -34,7 +35,32 @@ fun ModelAppError.toUserMessage(): String {
     return when (this) {
         is ModelAppError.NetworkError -> stringResource(R.string.error_network)
         is ModelAppError.ServerError -> stringResource(R.string.error_server, this.code)
+        is ModelAppError.Unauthorized -> stringResource(R.string.error_unauthorized)
+        is ModelAppError.Forbidden -> stringResource(R.string.error_forbidden)
         is ModelAppError.NotFound -> stringResource(R.string.error_not_found)
         is ModelAppError.UnknownError -> this.message ?: stringResource(R.string.error_unknown)
+    }
+}
+
+/**
+ * Mapea cualquier [Throwable] recibido desde el repositorio al [ModelAppError] de presentación,
+ * evitando mostrar mensajes técnicos internos de Kotlin al usuario.
+ */
+fun Throwable.toCatalogModelError(): ModelAppError {
+    return when (val domainError = (this as? AppException)?.appError) {
+        is AppError.Network -> ModelAppError.NetworkError(domainError.exception?.message ?: message)
+        is AppError.Server -> ModelAppError.ServerError(domainError.code)
+        is AppError.Unauthorized -> ModelAppError.Unauthorized
+        is AppError.Forbidden -> ModelAppError.Forbidden
+        is AppError.NotFound -> ModelAppError.NotFound
+        is AppError.Validation -> ModelAppError.UnknownError(domainError.fieldErrors.firstOrNull()?.message)
+        is AppError.Unknown -> ModelAppError.UnknownError(domainError.message ?: domainError.exception?.message)
+        null -> {
+            if (message?.contains("no encontrado", ignoreCase = true) == true) {
+                ModelAppError.NotFound
+            } else {
+                ModelAppError.NetworkError(message)
+            }
+        }
     }
 }

@@ -5,10 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.losindomables.liora.catalog.data.ProductRepository
 import com.losindomables.liora.catalog.domain.Product
-import com.losindomables.liora.domain.error.AppException
-import com.losindomables.liora.domain.model.AppError
-import com.losindomables.liora.domain.error.AppError as DomainAppError
 import com.losindomables.liora.ui.common.UiState
+import com.losindomables.liora.ui.common.toCatalogModelError
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,12 +30,14 @@ class ProductDetailViewModel(
     val isServerWakingUp: StateFlow<Boolean> = _isServerWakingUp.asStateFlow()
 
     private var coldStartJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         loadProduct()
     }
 
     fun loadProduct() {
+        loadJob?.cancel()
         coldStartJob?.cancel()
         _isServerWakingUp.value = false
         _uiState.value = UiState.Loading
@@ -49,7 +49,7 @@ class ProductDetailViewModel(
             }
         }
 
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             productRepository.getProduct(productId)
                 .onSuccess { product ->
                     coldStartJob?.cancel()
@@ -59,31 +59,12 @@ class ProductDetailViewModel(
                 .onFailure { exception ->
                     coldStartJob?.cancel()
                     _isServerWakingUp.value = false
-                    val modelError = mapThrowableToModelError(exception)
-                    _uiState.value = UiState.Error(modelError)
+                    _uiState.value = UiState.Error(exception.toCatalogModelError())
                 }
         }
     }
 
     fun retry() {
         loadProduct()
-    }
-
-    private fun mapThrowableToModelError(exception: Throwable): AppError {
-        val domainError = (exception as? AppException)?.appError
-        return when (domainError) {
-            is DomainAppError.Network -> AppError.NetworkError(domainError.exception?.message ?: exception.message)
-            is DomainAppError.Server -> AppError.ServerError(domainError.code)
-            is DomainAppError.NotFound -> AppError.NotFound
-            is DomainAppError.Unknown -> AppError.UnknownError(domainError.message ?: exception.message)
-            null -> {
-                if (exception.message?.contains("no encontrado", ignoreCase = true) == true) {
-                    AppError.NotFound
-                } else {
-                    AppError.NetworkError(exception.message)
-                }
-            }
-            else -> AppError.UnknownError(exception.message)
-        }
     }
 }
