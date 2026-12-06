@@ -12,20 +12,24 @@ import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.losindomables.liora.R
 import com.losindomables.liora.catalog.data.ProductRepository
+import com.losindomables.liora.courses.data.CourseRepository
 import com.losindomables.liora.ui.catalog.CatalogScreen
 import com.losindomables.liora.ui.catalog.CatalogViewModel
 import com.losindomables.liora.ui.components.BottomNavItem
 import com.losindomables.liora.ui.components.LioraBottomBar
 import com.losindomables.liora.ui.components.RolePlaceholderScreen
+import com.losindomables.liora.ui.courses.CoursesScreen
+import com.losindomables.liora.ui.courses.CoursesViewModel
 import com.losindomables.liora.ui.navigation.AppRoutes
 import com.losindomables.liora.ui.navigation.CatalogViewModelFactory
 
 @Composable
 fun CustomerHomeScreen(
     productRepository: ProductRepository,
+    courseRepository: CourseRepository,
     onLogoutClick: () -> Unit,
     onNavigateToProduct: (Long) -> Unit,
-    onNavigateToLesson: (String) -> Unit
+    onNavigateToCourse: (String) -> Unit
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -76,25 +80,33 @@ fun CustomerHomeScreen(
                 )
             }
             composable(AppRoutes.COURSES) {
-                RolePlaceholderScreen("Cursos", "Lista de cursos (Issue #28)") {
-                    com.losindomables.liora.ui.components.LioraPrimaryButton("Ver Lección", onClick = { onNavigateToLesson("demo-id") })
-                }
+                val coursesViewModel: CoursesViewModel = viewModel(
+                    factory = CoursesViewModel.Factory(courseRepository)
+                )
+                CoursesScreen(
+                    viewModel = coursesViewModel,
+                    onCourseClick = onNavigateToCourse,
+                    onBackClick = {
+                        navController.navigate(AppRoutes.CATALOG) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onProfileClick = {
+                        navController.navigate(AppRoutes.PROFILE) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
             }
             composable(AppRoutes.ORDERS) {
                 RolePlaceholderScreen("Pedidos", "Historial de compras")
             }
             composable(AppRoutes.PROFILE) {
                 RolePlaceholderScreen("Perfil", "Ajustes y cuenta", onLogoutClick = onLogoutClick)
-            }
-
-            // Detail Screens
-            composable(AppRoutes.PRODUCT_DETAIL) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id")
-                RolePlaceholderScreen("Detalle de Prenda", "ID: $id (Issue #27)")
-            }
-            composable(AppRoutes.LESSON_DETAIL) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("courseId")
-                RolePlaceholderScreen("Reproductor de Lección", "ID: $id (Issue #28)")
             }
         }
     }
