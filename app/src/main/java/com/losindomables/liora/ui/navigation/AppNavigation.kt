@@ -30,7 +30,7 @@ import com.losindomables.liora.ui.catalog.CatalogViewModel
 import com.losindomables.liora.ui.catalog.ProductDetailScreen
 import com.losindomables.liora.ui.catalog.ProductDetailViewModel
 import com.losindomables.liora.ui.home.CustomerHomeScreen
-import com.losindomables.liora.ui.seller.SellerDashboardScreen
+import com.losindomables.liora.ui.seller.ui.dashboard.SellerDashboardScreen
 import com.losindomables.liora.ui.splash.SplashScreen
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -231,8 +231,8 @@ fun AppNavigation(
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
                 SellerDashboardScreen(
                     onLogoutClick = logout,
-                    onNavigateToNewProduct = { navController.navigate(AppRoutes.SELLER_NEW_PRODUCT) },
-                    onNavigateToNewCourse = { navController.navigate(AppRoutes.SELLER_NEW_COURSE) }
+                    onNewProduct = { navController.navigate(AppRoutes.SELLER_NEW_PRODUCT) },
+                    onNewCourse = { navController.navigate(AppRoutes.SELLER_NEW_COURSE) }
                 )
             }
         }
@@ -246,7 +246,13 @@ fun AppNavigation(
         composable(AppRoutes.SELLER_NEW_PRODUCT) {
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
                 com.losindomables.liora.ui.seller.ui.product.ProductFormRoute(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onSwitchToCourse = {
+                        navController.navigate(AppRoutes.SELLER_NEW_COURSE) {
+                            popUpTo(AppRoutes.SELLER_NEW_PRODUCT) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
         }
@@ -255,6 +261,12 @@ fun AppNavigation(
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
                 com.losindomables.liora.ui.seller.ui.course.CourseFormRoute(
                     onNavigateBack = { navController.popBackStack() },
+                    onSwitchToProduct = {
+                        navController.navigate(AppRoutes.SELLER_NEW_PRODUCT) {
+                            popUpTo(AppRoutes.SELLER_NEW_COURSE) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                     onNavigateToLesson = { courseId ->
                         navController.navigate(AppRoutes.sellerNewLesson(courseId))
                     }

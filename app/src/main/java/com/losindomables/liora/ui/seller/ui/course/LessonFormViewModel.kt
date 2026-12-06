@@ -41,9 +41,8 @@ class LessonFormViewModel : ViewModel() {
         FormValidators.validateRequired(currentState.title)?.let { newErrors[LessonField.TITLE] = it }
         FormValidators.validateMedia(currentState.videoUri)?.let { newErrors[LessonField.VIDEO] = it }
 
-        // Optional: Validate order as stock just to ensure it's a positive integer, or assume it's optional
         if (currentState.order.isNotBlank()) {
-            FormValidators.validateStock(currentState.order)?.let { newErrors[LessonField.ORDER] = it }
+            FormValidators.validateOptionalOrder(currentState.order)?.let { newErrors[LessonField.ORDER] = it }
         }
 
         if (newErrors.isEmpty()) {

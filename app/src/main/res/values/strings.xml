@@ -8,4 +8,16 @@
     <string name="catalog_empty">No hay productos disponibles por ahora.</string>
     <string name="product_out_of_stock">Agotado</string>
     <string name="product_sizes">Tallas:</string>
+
+    <!-- Errores de validación de formularios del vendedor -->
+    <string name="seller_error_required">Este campo es obligatorio.</string>
+    <string name="seller_error_not_numeric">Ingresa un valor numérico válido.</string>
+    <string name="seller_error_must_be_positive">El valor debe ser mayor a cero.</string>
+    <string name="seller_error_negative">El valor no puede ser negativo.</string>
+    <string name="seller_error_not_integer">Ingresa un número entero válido.</string>
+    <string name="seller_error_max_two_decimals">Máximo 2 decimales permitidos.</string>
+
+    <!-- Confirmaciones temporales hasta integrar Issue #33 -->
+    <string name="seller_product_ready_message">Prenda validada y lista para publicar (conexión pendiente en #33).</string>
+    <string name="seller_lesson_ready_message">Lección validada y lista para publicar (conexión pendiente en #33).</string>
 </resources>

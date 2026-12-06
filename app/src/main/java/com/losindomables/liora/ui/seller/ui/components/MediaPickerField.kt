@@ -1,13 +1,10 @@
 package com.losindomables.liora.ui.seller.ui.components
 
-import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,28 +16,38 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Checkroom
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.losindomables.liora.ui.seller.domain.model.FieldError
+import com.losindomables.liora.ui.theme.LioraBlack
+import com.losindomables.liora.ui.theme.LioraRose
 
 enum class MediaType { IMAGE, VIDEO }
 
+/**
+ * Selector punteado estilo Figma con vista previa lateral para imagen o video
+ * usando Photo Picker sin permisos de almacenamiento.
+ */
 @Composable
 fun MediaPickerField(
     label: String,
@@ -48,11 +55,10 @@ fun MediaPickerField(
     mediaType: MediaType,
     error: FieldError?,
     onPicked: (Uri?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pickerPrompt: String = if (mediaType == MediaType.IMAGE) "Sube imagen" else "Sube video"
 ) {
-    val context = LocalContext.current
     val isImage = mediaType == MediaType.IMAGE
-
     val visualMediaType = if (isImage) {
         ActivityResultContracts.PickVisualMedia.ImageOnly
     } else {
@@ -67,116 +73,125 @@ fun MediaPickerField(
         }
     }
 
+    val dashBorderColor = if (error != null) {
+        MaterialTheme.colorScheme.error
+    } else {
+        Color(0xFF9C8F8F)
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
-        val borderColor = if (error != null) MaterialTheme.colorScheme.error else Color.Gray
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .border(1.dp, borderColor, RoundedCornerShape(8.dp))
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color.LightGray.copy(alpha = 0.3f))
-                .clickable {
-                    launcher.launch(PickVisualMediaRequest(visualMediaType))
-                },
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            if (uri != null) {
-                if (isImage) {
-                    AsyncImage(
-                        model = uri,
-                        contentDescription = "Vista previa",
-                        modifier = Modifier.fillMaxWidth(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.VideoFile,
-                            contentDescription = "Video seleccionado",
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = getFileName(context, uri) ?: "Video seleccionado",
-                            style = MaterialTheme.typography.bodySmall
+            Box(
+                modifier = Modifier
+                    .width(156.dp)
+                    .height(168.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.55f))
+                    .drawBehind {
+                        drawRoundRect(
+                            color = dashBorderColor,
+                            style = Stroke(
+                                width = 1.5.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
+                            ),
+                            cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx())
                         )
                     }
-                }
-            } else {
+                    .clickable {
+                        launcher.launch(PickVisualMediaRequest(visualMediaType))
+                    }
+                    .padding(12.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = if (isImage) Icons.Default.Image else Icons.Default.VideoFile,
-                        contentDescription = "Seleccionar",
-                        modifier = Modifier.size(48.dp),
-                        tint = Color.Gray
+                        imageVector = if (isImage) Icons.Default.Checkroom else Icons.Default.VideoLibrary,
+                        contentDescription = null,
+                        modifier = Modifier.size(30.dp),
+                        tint = LioraBlack
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Toca para seleccionar",
-                        color = Color.Gray,
-                        style = MaterialTheme.typography.bodySmall
+                        text = pickerPrompt,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LioraBlack,
+                        textAlign = TextAlign.Center
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(LioraRose),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Seleccionar",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (error != null) {
-                Text(
-                    text = error.toErrorMessage(),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 4.dp, start = 16.dp)
-                )
-            } else {
-                Spacer(modifier = Modifier.width(1.dp))
             }
 
             if (uri != null) {
-                TextButton(onClick = { onPicked(null) }) {
-                    Text("Quitar")
-                }
-            }
-        }
-    }
-}
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(168.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White)
+                    ) {
+                        if (isImage) {
+                            ImagePreview(uri = uri)
+                        } else {
+                            VideoPreview(uri = uri)
+                        }
 
-private fun getFileName(context: Context, uri: Uri): String? {
-    var result: String? = null
-    if (uri.scheme == "content") {
-        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index != -1) {
-                    result = cursor.getString(index)
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Archivo seleccionado",
+                            tint = Color(0xFF5D5353),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                                .size(22.dp)
+                        )
+                    }
+
+                    TextButton(onClick = { onPicked(null) }) {
+                        Text("Quitar")
+                    }
                 }
             }
         }
-    }
-    if (result == null) {
-        result = uri.path?.let { path ->
-            val cut = path.lastIndexOf('/')
-            if (cut != -1) path.substring(cut + 1) else path
+
+        if (error != null) {
+            Text(
+                text = error.toErrorMessage(),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 6.dp, start = 12.dp)
+            )
         }
     }
-    return result
 }

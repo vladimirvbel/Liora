@@ -1,8 +1,12 @@
 package com.losindomables.liora.ui.seller.ui.product
 
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -10,44 +14,71 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.losindomables.liora.ui.components.LioraPrimaryButton
+import com.losindomables.liora.R
+import com.losindomables.liora.ui.seller.domain.model.FieldError
 import com.losindomables.liora.ui.seller.domain.model.ProductField
 import com.losindomables.liora.ui.seller.domain.model.ProductFormState
 import com.losindomables.liora.ui.seller.ui.components.FormTextField
-import com.losindomables.liora.ui.seller.ui.components.MediaType
 import com.losindomables.liora.ui.seller.ui.components.MediaPickerField
+import com.losindomables.liora.ui.seller.ui.components.MediaType
+import com.losindomables.liora.ui.seller.ui.components.SellerFormTab
+import com.losindomables.liora.ui.seller.ui.components.SellerPillButton
+import com.losindomables.liora.ui.seller.ui.components.SellerSegmentedSwitch
 import com.losindomables.liora.ui.seller.ui.components.SizeSelector
+import com.losindomables.liora.ui.theme.LioraBlack
+import com.losindomables.liora.ui.theme.LioraCoral
+import com.losindomables.liora.ui.theme.LioraTheme
 
 @Composable
 fun ProductFormRoute(
     onNavigateBack: () -> Unit,
+    onSwitchToCourse: () -> Unit = {},
     viewModel: ProductFormViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val readyMessage = stringResource(R.string.seller_product_ready_message)
+
+    LaunchedEffect(state.isReady) {
+        if (state.isReady) {
+            snackbarHostState.showSnackbar(readyMessage)
+            viewModel.onReadyHandled()
+        }
+    }
 
     ProductFormScreen(
         state = state,
+        snackbarHostState = snackbarHostState,
         onNameChange = viewModel::onNameChange,
         onDescriptionChange = viewModel::onDescriptionChange,
         onPriceChange = viewModel::onPriceChange,
         onStockChange = viewModel::onStockChange,
         onSizeToggle = viewModel::onSizeToggle,
-        onImagePicked = { viewModel.onImagePicked(it) },
+        onImagePicked = viewModel::onImagePicked,
         onSubmit = viewModel::onSubmit,
+        onSwitchToCourse = onSwitchToCourse,
         onNavigateBack = onNavigateBack
     )
 }
@@ -61,17 +92,34 @@ fun ProductFormScreen(
     onPriceChange: (String) -> Unit,
     onStockChange: (String) -> Unit,
     onSizeToggle: (String) -> Unit,
-    onImagePicked: (android.net.Uri?) -> Unit,
+    onImagePicked: (Uri?) -> Unit,
     onSubmit: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onSwitchToCourse: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     Scaffold(
+        containerColor = LioraCoral,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text("Nueva Prenda") },
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = "Subir",
+                        fontWeight = FontWeight.SemiBold,
+                        color = LioraBlack
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = LioraCoral
+                ),
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Volver")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver",
+                            tint = LioraBlack
+                        )
                     }
                 }
             )
@@ -83,14 +131,29 @@ fun ProductFormScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState())
-                .imePadding()
+                .imePadding(),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            SellerSegmentedSwitch(
+                selectedTab = SellerFormTab.PRODUCT,
+                onSelectProduct = {},
+                onSelectCourse = onSwitchToCourse
+            )
+
+            MediaPickerField(
+                label = "Foto de la prenda",
+                pickerPrompt = "Sube fotos de la prenda",
+                uri = state.imageUri,
+                mediaType = MediaType.IMAGE,
+                error = state.errors[ProductField.IMAGE],
+                onPicked = onImagePicked
+            )
 
             FormTextField(
                 value = state.name,
                 onValueChange = onNameChange,
-                label = "Nombre de la prenda",
+                label = "Título de la prenda",
+                placeholder = "Ej. Vestido de Lino Natural",
                 error = state.errors[ProductField.NAME]
             )
 
@@ -98,52 +161,95 @@ fun ProductFormScreen(
                 value = state.description,
                 onValueChange = onDescriptionChange,
                 label = "Descripción",
+                placeholder = "Describe materiales, detalles y corte",
                 singleLine = false,
                 minLines = 3,
                 error = state.errors[ProductField.DESCRIPTION]
             )
 
-            FormTextField(
-                value = state.price,
-                onValueChange = onPriceChange,
-                label = "Precio (${state.currency})",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                error = state.errors[ProductField.PRICE]
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                FormTextField(
+                    value = state.price,
+                    onValueChange = onPriceChange,
+                    label = "Precio (${state.currency})",
+                    placeholder = "850.00",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    error = state.errors[ProductField.PRICE],
+                    modifier = Modifier.weight(1f)
+                )
 
-            FormTextField(
-                value = state.stock,
-                onValueChange = onStockChange,
-                label = "Stock",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                error = state.errors[ProductField.STOCK]
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
+                FormTextField(
+                    value = state.stock,
+                    onValueChange = onStockChange,
+                    label = "Cantidad / Stock",
+                    placeholder = "10",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    error = state.errors[ProductField.STOCK],
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
             SizeSelector(
                 selectedSizes = state.sizes,
                 onSizeToggle = onSizeToggle
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            MediaPickerField(
-                label = "Portada (Imagen)",
-                uri = state.imageUri,
-                mediaType = MediaType.IMAGE,
-                error = state.errors[ProductField.IMAGE],
-                onPicked = onImagePicked
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            LioraPrimaryButton(
-                text = "Publicar",
+            SellerPillButton(
+                text = "SUBIR PRENDA",
                 onClick = onSubmit
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProductFormScreenPreview() {
+    LioraTheme {
+        ProductFormScreen(
+            state = ProductFormState(sizes = setOf("S", "M")),
+            onNameChange = {},
+            onDescriptionChange = {},
+            onPriceChange = {},
+            onStockChange = {},
+            onSizeToggle = {},
+            onImagePicked = {},
+            onSubmit = {},
+            onNavigateBack = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProductFormScreenErrorsPreview() {
+    LioraTheme {
+        ProductFormScreen(
+            state = ProductFormState(
+                price = "0",
+                stock = "-1",
+                errors = mapOf(
+                    ProductField.NAME to FieldError.REQUIRED,
+                    ProductField.PRICE to FieldError.MUST_BE_POSITIVE,
+                    ProductField.STOCK to FieldError.NEGATIVE_VALUE,
+                    ProductField.IMAGE to FieldError.REQUIRED
+                )
+            ),
+            onNameChange = {},
+            onDescriptionChange = {},
+            onPriceChange = {},
+            onStockChange = {},
+            onSizeToggle = {},
+            onImagePicked = {},
+            onSubmit = {},
+            onNavigateBack = {}
+        )
     }
 }

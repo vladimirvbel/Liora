@@ -1,38 +1,48 @@
 package com.losindomables.liora.ui.seller.domain.validation
 
-import android.net.Uri
 import com.losindomables.liora.ui.seller.domain.model.FieldError
 import java.math.BigDecimal
 
+/**
+ * Validadores puros (sin dependencias de Android) para los formularios del vendedor.
+ */
 object FormValidators {
 
-    fun validateRequired(text: String): FieldError? {
-        return if (text.trim().isEmpty()) FieldError.REQUIRED else null
-    }
+    private const val MAX_PRICE_DECIMALS = 2
+
+    fun validateRequired(text: String): FieldError? =
+        if (text.trim().isEmpty()) FieldError.REQUIRED else null
 
     fun validatePrice(priceStr: String): FieldError? {
-        if (priceStr.trim().isEmpty()) return FieldError.REQUIRED
+        val trimmed = priceStr.trim()
+        if (trimmed.isEmpty()) return FieldError.REQUIRED
 
-        val price = priceStr.toBigDecimalOrNull()
+        val price = trimmed.toBigDecimalOrNull() ?: return FieldError.NOT_NUMERIC
         return when {
-            price == null -> FieldError.INVALID_FORMAT
             price <= BigDecimal.ZERO -> FieldError.MUST_BE_POSITIVE
+            price.scale() > MAX_PRICE_DECIMALS -> FieldError.MAX_TWO_DECIMALS
             else -> null
         }
     }
 
     fun validateStock(stockStr: String): FieldError? {
-        if (stockStr.trim().isEmpty()) return FieldError.REQUIRED
-
-        val stock = stockStr.toIntOrNull()
-        return when {
-            stock == null -> FieldError.INVALID_FORMAT
-            stock < 0 -> FieldError.NEGATIVE_VALUE
-            else -> null
-        }
+        val trimmed = stockStr.trim()
+        if (trimmed.isEmpty()) return FieldError.REQUIRED
+        return validateNonNegativeInteger(trimmed)
     }
 
-    fun validateMedia(uri: Uri?): FieldError? {
-        return if (uri == null) FieldError.REQUIRED else null
+    fun validateOptionalOrder(orderStr: String): FieldError? {
+        val trimmed = orderStr.trim()
+        if (trimmed.isEmpty()) return null
+        return validateNonNegativeInteger(trimmed)
+    }
+
+    fun validateMedia(media: Any?): FieldError? =
+        if (media == null) FieldError.REQUIRED else null
+
+    private fun validateNonNegativeInteger(value: String): FieldError? {
+        if (value.toBigDecimalOrNull() == null) return FieldError.NOT_NUMERIC
+        val number = value.toIntOrNull() ?: return FieldError.NOT_INTEGER
+        return if (number < 0) FieldError.NEGATIVE_VALUE else null
     }
 }

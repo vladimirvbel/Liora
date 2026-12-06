@@ -73,6 +73,7 @@ dependencies {
     testImplementation("org.mockito:mockito-core:5.11.0")
 
     implementation(libs.coil.compose)
+    implementation(libs.coil.video)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
     implementation(libs.androidx.compose.material.icons.extended)

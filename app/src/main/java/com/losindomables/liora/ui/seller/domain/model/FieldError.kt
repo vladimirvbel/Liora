@@ -2,7 +2,9 @@ package com.losindomables.liora.ui.seller.domain.model
 
 enum class FieldError {
     REQUIRED,
-    INVALID_FORMAT,
+    NOT_NUMERIC,
     MUST_BE_POSITIVE,
-    NEGATIVE_VALUE
+    NEGATIVE_VALUE,
+    NOT_INTEGER,
+    MAX_TWO_DECIMALS
 }

@@ -1,13 +1,27 @@
 package com.losindomables.liora.ui.seller.ui.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.losindomables.liora.ui.seller.domain.model.FieldError
 
+/**
+ * Campo de texto en tarjeta blanca redondeada según el prototipo Figma,
+ * con soporte para errores localizados de [FieldError].
+ */
 @Composable
 fun FormTextField(
     value: String,
@@ -15,30 +29,71 @@ fun FormTextField(
     label: String,
     modifier: Modifier = Modifier,
     error: FieldError? = null,
+    placeholder: String = "",
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     singleLine: Boolean = true,
     minLines: Int = 1
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        isError = error != null,
-        supportingText = {
-            if (error != null) {
-                Text(text = error.toErrorMessage())
-            }
-        },
-        keyboardOptions = keyboardOptions,
-        singleLine = singleLine,
-        minLines = minLines,
-        modifier = modifier.fillMaxWidth()
-    )
-}
+    val borderColor = if (error != null) {
+        MaterialTheme.colorScheme.error
+    } else {
+        Color(0xFFEBE3E3)
+    }
 
-fun FieldError.toErrorMessage(): String = when (this) {
-    FieldError.REQUIRED -> "Este campo es requerido"
-    FieldError.INVALID_FORMAT -> "Formato inválido"
-    FieldError.MUST_BE_POSITIVE -> "El valor debe ser mayor a cero"
-    FieldError.NEGATIVE_VALUE -> "El valor no puede ser negativo"
+    Column(modifier = modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, borderColor)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (error != null) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+                TextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    placeholder = if (placeholder.isNotEmpty()) {
+                        { Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) }
+                    } else null,
+                    isError = error != null,
+                    keyboardOptions = keyboardOptions,
+                    singleLine = singleLine,
+                    minLines = minLines,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        errorContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        errorIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        if (error != null) {
+            Text(
+                text = error.toErrorMessage(),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp, start = 12.dp)
+            )
+        }
+    }
 }
