@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
                 AppNavigation(
                     authRepository = appContainer.authRepository,
                     productRepository = appContainer.productRepository,
+                    courseRepository = appContainer.courseRepository,
                     onAuthSuccess = {
                         // Próximamente (#15): Navegación a pantalla principal según el rol
                     }

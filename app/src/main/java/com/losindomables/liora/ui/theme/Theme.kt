@@ -9,11 +9,14 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
     primary = LioraRose,
     onPrimary = LioraBlack,
+    primaryContainer = Color(0xFF4A2E2D),
+    onPrimaryContainer = LioraCoral,
     secondary = LioraGold,
     onSecondary = LioraBlack,
     tertiary = LioraGold,
@@ -27,6 +30,8 @@ private val DarkColorScheme = darkColorScheme(
 private val LightColorScheme = lightColorScheme(
     primary = LioraRose,
     onPrimary = LioraBlack,
+    primaryContainer = Color(0xFFF9E2E1),
+    onPrimaryContainer = LioraBlack,
     secondary = LioraGold,
     onSecondary = LioraBlack,
     tertiary = LioraGold,
