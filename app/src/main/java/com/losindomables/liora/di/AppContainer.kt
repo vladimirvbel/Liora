@@ -2,13 +2,15 @@ package com.losindomables.liora.di
 
 import android.content.Context
 import com.google.gson.GsonBuilder
-import com.losindomables.liora.catalog.data.FakeProductRepository
+import com.losindomables.liora.BuildConfig
 import com.losindomables.liora.catalog.data.ProductRepository
+import com.losindomables.liora.catalog.data.ProductRepositoryImpl
 import com.losindomables.liora.courses.data.CourseRepository
 import com.losindomables.liora.data.local.SessionManager
 import com.losindomables.liora.data.local.SessionManagerImpl
 import com.losindomables.liora.data.remote.ApiClient
 import com.losindomables.liora.data.remote.AuthApi
+import com.losindomables.liora.data.remote.api.CatalogApiService
 import com.losindomables.liora.data.remote.api.CourseApiService
 import com.losindomables.liora.data.remote.error.ApiErrorDeserializer
 import com.losindomables.liora.data.remote.error.ApiErrorDto
@@ -68,7 +70,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             authInterceptor = AuthInterceptor(sessionManager),
             retryInterceptor = RetryInterceptor(),
             unauthorizedInterceptor = UnauthorizedInterceptor(sessionManager, sessionEvents, gson),
-            isDebug = true
+            isDebug = BuildConfig.DEBUG
         )
     }
 
@@ -81,7 +83,10 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val productRepository: ProductRepository by lazy {
-        FakeProductRepository() // En el issue #32 esto se cambiará a RemoteProductRepository
+        ProductRepositoryImpl(
+            apiService = apiClient.createService(CatalogApiService::class.java),
+            errorMapper = errorMapper
+        )
     }
 
     override val courseRepository: CourseRepository by lazy {

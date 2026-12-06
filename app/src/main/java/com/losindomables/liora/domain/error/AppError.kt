@@ -14,3 +14,8 @@ sealed class AppError : Exception() {
     data class Server(val code: Int) : AppError()
     data class Unknown(override val message: String? = null, val exception: Throwable? = null) : AppError()
 }
+
+/**
+ * Excepción wrapper para poder retornar un [AppError] dentro de un [Result.failure].
+ */
+class AppException(val appError: AppError) : Exception(appError.toString())

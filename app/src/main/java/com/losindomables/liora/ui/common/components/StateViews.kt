@@ -1,6 +1,8 @@
 package com.losindomables.liora.ui.common.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,12 +16,26 @@ import com.losindomables.liora.ui.common.toUserMessage
 import com.losindomables.liora.ui.components.SewingLoadingAnimation
 
 @Composable
-fun LoadingView(modifier: Modifier = Modifier) {
-    Box(
+fun LoadingView(
+    modifier: Modifier = Modifier,
+    message: String? = null
+) {
+    Column(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SewingLoadingAnimation()
+        if (!message.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 32.dp)
+            )
+        }
     }
 }
 
@@ -28,9 +44,11 @@ fun EmptyView(
     message: String,
     modifier: Modifier = Modifier
 ) {
+    // verticalScroll permite que PullToRefreshBox capture el gesto de arrastre incluso sin contenido.
     Box(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -52,6 +70,7 @@ fun ErrorView(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally

@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.losindomables.liora.catalog.domain.Product
 import com.losindomables.liora.catalog.domain.formattedPrice
 
@@ -34,10 +32,9 @@ fun ProductCard(
         shape = MaterialTheme.shapes.medium
     ) {
         Column {
-            AsyncImage(
-                model = product.coverUrl,
+            LioraProductImage(
+                imageUrl = product.coverUrl,
                 contentDescription = product.name,
-                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(4f / 5f)
