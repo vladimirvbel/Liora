@@ -2,12 +2,19 @@
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,14 +34,17 @@ fun CatalogScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val isLoadingMore by viewModel.isLoadingMore.collectAsStateWithLifecycle()
     val isServerWakingUp by viewModel.isServerWakingUp.collectAsStateWithLifecycle()
 
     CatalogScreenContent(
         uiState = uiState,
         isRefreshing = isRefreshing,
+        isLoadingMore = isLoadingMore,
         isServerWakingUp = isServerWakingUp,
         onProductClick = onProductClick,
         onRefresh = viewModel::refresh,
+        onLoadNextPage = viewModel::loadNextPage,
         onRetry = viewModel::retry
     )
 }
@@ -44,9 +54,11 @@ fun CatalogScreen(
 fun CatalogScreenContent(
     uiState: UiState<List<Product>>,
     isRefreshing: Boolean = false,
+    isLoadingMore: Boolean = false,
     isServerWakingUp: Boolean = false,
     onProductClick: (Long) -> Unit = {},
     onRefresh: () -> Unit = {},
+    onLoadNextPage: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
     PullToRefreshBox(
@@ -63,7 +75,24 @@ fun CatalogScreenContent(
                 if (uiState.data.isEmpty()) {
                     EmptyView(message = stringResource(R.string.catalog_empty))
                 } else {
+                    val gridState = rememberLazyGridState()
+
+                    val shouldLoadMore by remember {
+                        derivedStateOf {
+                            val totalItems = gridState.layoutInfo.totalItemsCount
+                            val lastVisibleItem = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                            totalItems > 0 && lastVisibleItem >= totalItems - 2
+                        }
+                    }
+
+                    LaunchedEffect(shouldLoadMore) {
+                        if (shouldLoadMore) {
+                            onLoadNextPage()
+                        }
+                    }
+
                     LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Adaptive(160.dp),
                         contentPadding = PaddingValues(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -78,6 +107,19 @@ fun CatalogScreenContent(
                                 product = product,
                                 onClick = { onProductClick(product.id) }
                             )
+                        }
+
+                        if (isLoadingMore) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                }
+                            }
                         }
                     }
                 }

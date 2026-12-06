@@ -78,7 +78,6 @@ class CatalogViewModelTest {
         assertTrue(errorState is UiState.Error)
         assertTrue((errorState as UiState.Error).error is AppError.NetworkError)
 
-        // Simular éxito en reintento
         fakeRepository.getProductsResult = Result.success(
             PagedResult(emptyList(), page = 0, size = 10, totalElements = 0L, totalPages = 0, last = true)
         )
@@ -123,16 +122,80 @@ class CatalogViewModelTest {
         assertEquals("Nuevo Producto", (state as UiState.Success).data[0].name)
         assertFalse(viewModel.isRefreshing.value)
     }
+
+    @Test
+    fun `loadNextPage appends items when not on last page`() = runTest(testDispatcher) {
+        val prod1 = createProduct(1L, "Prod 1")
+        val prod2 = createProduct(2L, "Prod 2")
+
+        fakeRepository.pageToResultMap[0] = PagedResult(listOf(prod1), page = 0, size = 1, totalElements = 2L, totalPages = 2, last = false)
+        fakeRepository.pageToResultMap[1] = PagedResult(listOf(prod2), page = 1, size = 1, totalElements = 2L, totalPages = 2, last = true)
+
+        val viewModel = CatalogViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var state = viewModel.uiState.value as UiState.Success
+        assertEquals(1, state.data.size)
+        assertEquals("Prod 1", state.data[0].name)
+        assertFalse(viewModel.isLastPage)
+
+        viewModel.loadNextPage()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        state = viewModel.uiState.value as UiState.Success
+        assertEquals(2, state.data.size)
+        assertEquals("Prod 1", state.data[0].name)
+        assertEquals("Prod 2", state.data[1].name)
+        assertTrue(viewModel.isLastPage)
+    }
+
+    @Test
+    fun `loadNextPage does nothing when isLastPage is true`() = runTest(testDispatcher) {
+        val prod1 = createProduct(1L, "Prod 1")
+        fakeRepository.pageToResultMap[0] = PagedResult(listOf(prod1), page = 0, size = 10, totalElements = 1L, totalPages = 1, last = true)
+
+        val viewModel = CatalogViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.isLastPage)
+
+        viewModel.loadNextPage()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertEquals(1, state.data.size)
+    }
+
+    private fun createProduct(id: Long, name: String) = Product(
+        id = id,
+        type = ProductType.GARMENT,
+        name = name,
+        description = "Desc",
+        category = "Cat",
+        price = BigDecimal.TEN,
+        currency = "MXN",
+        stock = 1,
+        sizes = emptyList(),
+        images = emptyList(),
+        sellerName = "Seller",
+        active = true
+    )
 }
 
 private class FakeTestProductRepository : ProductRepository {
     var getProductsResult: Result<PagedResult<Product>> = Result.success(
         PagedResult(emptyList(), 0, 10, 0, 0, true)
     )
+    val pageToResultMap = mutableMapOf<Int, PagedResult<Product>>()
     var getProductResult: Result<Product>? = null
 
     override suspend fun getProducts(page: Int, size: Int): Result<PagedResult<Product>> {
-        return getProductsResult
+        val customResult = pageToResultMap[page]
+        return if (customResult != null) {
+            Result.success(customResult)
+        } else {
+            getProductsResult
+        }
     }
 
     override suspend fun getProduct(id: Long): Result<Product> {

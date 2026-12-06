@@ -25,8 +25,16 @@ class CatalogViewModel(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    private val _isLoadingMore = MutableStateFlow(false)
+    val isLoadingMore: StateFlow<Boolean> = _isLoadingMore.asStateFlow()
+
     private val _isServerWakingUp = MutableStateFlow(false)
     val isServerWakingUp: StateFlow<Boolean> = _isServerWakingUp.asStateFlow()
+
+    private var currentPage = 0
+    private val pageSize = 10
+    var isLastPage = false
+        private set
 
     private var coldStartJob: Job? = null
 
@@ -45,6 +53,9 @@ class CatalogViewModel(
     private fun fetchProducts(isPullToRefresh: Boolean) {
         coldStartJob?.cancel()
         _isServerWakingUp.value = false
+        _isLoadingMore.value = false
+        currentPage = 0
+        isLastPage = false
 
         if (isPullToRefresh) {
             _isRefreshing.value = true
@@ -60,11 +71,12 @@ class CatalogViewModel(
         }
 
         viewModelScope.launch {
-            productRepository.getProducts(page = 0)
+            productRepository.getProducts(page = 0, size = pageSize)
                 .onSuccess { pagedResult ->
                     coldStartJob?.cancel()
                     _isServerWakingUp.value = false
                     _isRefreshing.value = false
+                    isLastPage = pagedResult.last
                     _uiState.value = UiState.Success(pagedResult.items)
                 }
                 .onFailure { exception ->
@@ -73,6 +85,29 @@ class CatalogViewModel(
                     _isRefreshing.value = false
                     val modelError = mapThrowableToModelError(exception)
                     _uiState.value = UiState.Error(modelError)
+                }
+        }
+    }
+
+    fun loadNextPage() {
+        if (_isLoadingMore.value || isLastPage || _uiState.value !is UiState.Success) {
+            return
+        }
+
+        _isLoadingMore.value = true
+        val nextPage = currentPage + 1
+
+        viewModelScope.launch {
+            productRepository.getProducts(page = nextPage, size = pageSize)
+                .onSuccess { pagedResult ->
+                    _isLoadingMore.value = false
+                    currentPage = nextPage
+                    isLastPage = pagedResult.last
+                    val currentList = (_uiState.value as? UiState.Success)?.data.orEmpty()
+                    _uiState.value = UiState.Success(currentList + pagedResult.items)
+                }
+                .onFailure {
+                    _isLoadingMore.value = false
                 }
         }
     }
