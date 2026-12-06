@@ -1,9 +1,12 @@
 ﻿<resources>
     <string name="app_name">Liora</string>
-    <string name="error_network">No hay conexión a internet o el servidor no responde.</string>
-    <string name="error_server">Ocurrió un error en el servidor (Código: %1$d).</string>
-    <string name="error_not_found">El elemento que buscas no fue encontrado.</string>
-    <string name="error_unknown">Ha ocurrido un error desconocido. Por favor intenta más tarde.</string>
+    <string name="error_unauthorized">Tu sesión ha expirado o las credenciales no son válidas. Por favor, inicia sesión de nuevo.</string>
+    <string name="error_forbidden">No tienes los permisos necesarios para realizar esta acción.</string>
+    <string name="error_not_found">No pudimos encontrar el recurso solicitado.</string>
+    <string name="error_network">No pudimos conectarnos. Por favor, revisa tu conexión a internet.</string>
+    <string name="error_server">Ocurrió un error en el servidor (Código: %1$d). Inténtalo más tarde.</string>
+    <string name="error_validation">Por favor, revisa los siguientes campos:</string>
+    <string name="error_unknown">Ocurrió un error inesperado.</string>
     <string name="retry">Reintentar</string>
     <string name="catalog_empty">No hay productos disponibles por ahora.</string>
     <string name="product_out_of_stock">Agotado</string>
