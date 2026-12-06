@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -88,6 +89,39 @@ class CatalogViewModelTest {
         val successState = viewModel.uiState.value
         assertTrue(successState is UiState.Success)
         assertTrue((successState as UiState.Success).data.isEmpty())
+    }
+
+    @Test
+    fun `refresh triggers reload and resets isRefreshing state`() = runTest(testDispatcher) {
+        val viewModel = CatalogViewModel(fakeRepository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val updatedProduct = Product(
+            id = 2L,
+            type = ProductType.GARMENT,
+            name = "Nuevo Producto",
+            description = "Desc",
+            category = "General",
+            price = BigDecimal.ONE,
+            currency = "MXN",
+            stock = 1,
+            sizes = emptyList(),
+            images = emptyList(),
+            sellerName = "Seller",
+            active = true
+        )
+        fakeRepository.getProductsResult = Result.success(
+            PagedResult(listOf(updatedProduct), page = 0, size = 10, totalElements = 1L, totalPages = 1, last = true)
+        )
+
+        viewModel.refresh()
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is UiState.Success)
+        assertEquals("Nuevo Producto", (state as UiState.Success).data[0].name)
+        assertFalse(viewModel.isRefreshing.value)
     }
 }
 

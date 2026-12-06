@@ -22,6 +22,9 @@ class CatalogViewModel(
     private val _uiState = MutableStateFlow<UiState<List<Product>>>(UiState.Loading)
     val uiState: StateFlow<UiState<List<Product>>> = _uiState.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private val _isServerWakingUp = MutableStateFlow(false)
     val isServerWakingUp: StateFlow<Boolean> = _isServerWakingUp.asStateFlow()
 
@@ -32,27 +35,42 @@ class CatalogViewModel(
     }
 
     fun loadProducts() {
+        fetchProducts(isPullToRefresh = false)
+    }
+
+    fun refresh() {
+        fetchProducts(isPullToRefresh = true)
+    }
+
+    private fun fetchProducts(isPullToRefresh: Boolean) {
         coldStartJob?.cancel()
         _isServerWakingUp.value = false
-        _uiState.value = UiState.Loading
+
+        if (isPullToRefresh) {
+            _isRefreshing.value = true
+        } else {
+            _uiState.value = UiState.Loading
+        }
 
         coldStartJob = viewModelScope.launch {
             delay(3000)
-            if (_uiState.value is UiState.Loading) {
+            if (_uiState.value is UiState.Loading || _isRefreshing.value) {
                 _isServerWakingUp.value = true
             }
         }
 
         viewModelScope.launch {
-            productRepository.getProducts()
+            productRepository.getProducts(page = 0)
                 .onSuccess { pagedResult ->
                     coldStartJob?.cancel()
                     _isServerWakingUp.value = false
+                    _isRefreshing.value = false
                     _uiState.value = UiState.Success(pagedResult.items)
                 }
                 .onFailure { exception ->
                     coldStartJob?.cancel()
                     _isServerWakingUp.value = false
+                    _isRefreshing.value = false
                     val modelError = mapThrowableToModelError(exception)
                     _uiState.value = UiState.Error(modelError)
                 }
