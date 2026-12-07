@@ -48,9 +48,10 @@ fun CustomerHomeScreen(
     val currentRoute = navBackStackEntry?.destination?.route
 
     val navItems = listOf(
-        BottomNavItem("Inicio", R.drawable.icon_home, AppRoutes.CUSTOMER_START),
-        BottomNavItem("Cursos", R.drawable.icon_course, AppRoutes.COURSES),
+        // Inicio va al centro: tienda y cursos a la izquierda, pedidos y perfil a la derecha.
         BottomNavItem("Tienda", R.drawable.icon_shop, AppRoutes.CATALOG),
+        BottomNavItem("Cursos", R.drawable.icon_course, AppRoutes.COURSES),
+        BottomNavItem("Inicio", R.drawable.icon_home, AppRoutes.CUSTOMER_START),
         BottomNavItem("Pedidos", R.drawable.icon_orders, AppRoutes.ORDERS),
         BottomNavItem("Perfil", R.drawable.icon_profile, AppRoutes.PROFILE)
     )
