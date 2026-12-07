@@ -2,6 +2,10 @@ package com.losindomables.liora.ui.cart
 
 import com.losindomables.liora.R
 import com.losindomables.liora.domain.error.AppError
+import com.losindomables.liora.domain.model.AppError as ModelAppError
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 
 /**
  * Traduce los errores del flujo de compra a un mensaje para el usuario. El backend distingue
@@ -47,3 +51,23 @@ fun paymentFailureMessageRes(failureCode: String?): Int = when (failureCode) {
     "order_expired" -> R.string.payment_declined_order_expired
     else -> R.string.payment_declined_generic
 }
+
+/** Para la pantalla completa en error (ErrorView), que trabaja con el AppError de presentación. */
+fun Throwable.toCartModelError(): ModelAppError = when (this) {
+    is AppError.Network -> ModelAppError.NetworkError(message)
+    is AppError.Server -> ModelAppError.ServerError(code)
+    is AppError.Unauthorized -> ModelAppError.Unauthorized
+    is AppError.Forbidden -> ModelAppError.Forbidden
+    is AppError.NotFound -> ModelAppError.NotFound
+    else -> ModelAppError.UnknownError(message)
+}
+
+/** "1700.00" + "MXN" -> "$1,700.00 MXN", el formato que usa el prototipo. */
+fun BigDecimal.formatMoney(currency: String): String {
+    val formatter = NumberFormat.getNumberInstance(Locale.US).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }
+    return "$${formatter.format(this)} $currency"
+}
+

@@ -1,6 +1,5 @@
 package com.losindomables.liora.ui.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -26,7 +24,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.losindomables.liora.R
 import com.losindomables.liora.catalog.data.ProductRepository
+import com.losindomables.liora.cart.data.CartRepository
 import com.losindomables.liora.courses.data.CourseRepository
+import com.losindomables.liora.data.local.SessionManager
+import com.losindomables.liora.ui.cart.AddToCartViewModel
 import com.losindomables.liora.ui.catalog.CatalogScreen
 import com.losindomables.liora.ui.catalog.CatalogViewModel
 import com.losindomables.liora.ui.components.BottomNavItem
@@ -40,19 +41,21 @@ import com.losindomables.liora.ui.navigation.AppRoutes
 import com.losindomables.liora.ui.navigation.CatalogViewModelFactory
 import com.losindomables.liora.ui.profile.ProfileScreen
 import com.losindomables.liora.ui.settings.SettingsScreen
-import com.losindomables.liora.data.local.SessionManager
 import com.losindomables.liora.ui.settings.SettingsViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerHomeScreen(
+    startTab: String = AppRoutes.CUSTOMER_START,
     sessionManager: SessionManager,
     productRepository: ProductRepository,
     courseRepository: CourseRepository,
+    cartRepository: CartRepository,
     onLogoutClick: () -> Unit,
     onNavigateToProduct: (Long) -> Unit,
-    onNavigateToCourse: (String) -> Unit
+    onNavigateToCourse: (String) -> Unit,
+    onNavigateToCart: () -> Unit
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -74,7 +77,6 @@ fun CustomerHomeScreen(
         drawerContent = {
             ModalDrawerSheet {
                 Spacer(Modifier.height(24.dp))
-                // Cabecera del Drawer
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -94,14 +96,19 @@ fun CustomerHomeScreen(
                         Spacer(Modifier.width(16.dp))
                         Column {
                             Text("¡Hola, Liora!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("Ver perfil", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable {
-                                scope.launch { drawerState.close() }
-                                navController.navigate(AppRoutes.PROFILE) {
-                                    popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
+                            Text(
+                                "Ver perfil",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clickable {
+                                    scope.launch { drawerState.close() }
+                                    navController.navigate(AppRoutes.PROFILE) {
+                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
                                 }
-                            })
+                            )
                         }
                     }
                 }
@@ -169,7 +176,7 @@ fun CustomerHomeScreen(
         ) { paddingValues ->
             NavHost(
                 navController = navController,
-                startDestination = AppRoutes.CUSTOMER_START,
+                startDestination = startTab,
                 modifier = Modifier.padding(paddingValues)
             ) {
                 composable(AppRoutes.CUSTOMER_START) {
@@ -223,7 +230,12 @@ fun CustomerHomeScreen(
                     )
                     PublicCoursesScreen(
                         viewModel = publicCoursesViewModel,
+                        addToCartViewModel = viewModel(
+                            key = "courses_add_to_cart",
+                            factory = AddToCartViewModel.Factory(cartRepository)
+                        ),
                         onCourseClick = onNavigateToCourse,
+                        onNavigateToCart = onNavigateToCart,
                         onNavigateToMyCourses = {
                             navController.navigate(AppRoutes.MY_COURSES)
                         }

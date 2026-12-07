@@ -3,6 +3,7 @@ package com.losindomables.liora.ui.courses
 import com.losindomables.liora.courses.domain.Course
 import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.courses.domain.Lesson
+import com.losindomables.liora.ui.cart.formatMoney
 import com.losindomables.liora.domain.model.AppError
 import com.losindomables.liora.domain.error.AppError as DomainAppError
 
@@ -25,7 +26,10 @@ data class CourseUi(
     val instructorName: String,
     val lessonCount: Int,
     val progressPercent: Int = 0,
-    val level: CourseLevel? = null
+    val level: CourseLevel? = null,
+    /** Precio ya formateado ("$499.00 MXN"); vacío si es gratis. */
+    val priceLabel: String = "",
+    val isFree: Boolean = false
 ) {
     val isCompleted: Boolean get() = progressPercent >= 100
 }
@@ -93,7 +97,9 @@ fun Course.toUi(): CourseUi = CourseUi(
     instructorName = instructorName,
     lessonCount = lessonCount,
     progressPercent = progressPercent.coerceIn(0, 100),
-    level = level
+    level = level,
+    priceLabel = if (isFree) "" else price.formatMoney(currency),
+    isFree = isFree
 )
 
 fun Lesson.toUi(): LessonUi = LessonUi(

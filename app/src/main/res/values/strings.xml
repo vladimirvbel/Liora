@@ -10,6 +10,7 @@
     <string name="error_conflict">La operación entra en conflicto con datos existentes.</string>
     <string name="error_unknown">Ocurrió un error inesperado.</string>
     <string name="retry">Reintentar</string>
+    <string name="cancel">Cancelar</string>
     <string name="server_waking_up">El servidor está despertando, esto puede tardar unos segundos…</string>
     <string name="catalog_empty">No hay productos disponibles por ahora.</string>
     <string name="catalog_load_more_error">No se pudieron cargar más productos.</string>
@@ -80,6 +81,78 @@
     <string name="course_forum_input_placeholder">Escribe una pregunta o duda...</string>
     <string name="course_forum_send">Enviar pregunta</string>
     <string name="course_forum_student_you">Tú • ahora</string>
+
+    <!-- Carrito y pasarela de pago -->
+    <string name="cart_title">Mi carrito</string>
+    <string name="cart_open">Ver carrito</string>
+    <string name="cart_clear">Vaciar carrito</string>
+    <string name="cart_clear_confirm_title">¿Vaciar el carrito?</string>
+    <string name="cart_clear_confirm_message">Se quitarán todos los artículos.</string>
+    <string name="cart_empty">Tu carrito está vacío.</string>
+    <string name="cart_empty_action">Explorar la tienda</string>
+    <string name="cart_item_size">Talla: %1$s</string>
+    <string name="cart_item_course">Curso</string>
+    <string name="cart_item_remove">Quitar del carrito</string>
+    <string name="cart_item_increase">Aumentar cantidad</string>
+    <string name="cart_item_decrease">Disminuir cantidad</string>
+    <string name="cart_item_unavailable">Ya no está disponible</string>
+    <string name="cart_item_stock_left">Quedan %1$d</string>
+    <string name="cart_summary_title">Resumen del pedido</string>
+    <string name="cart_summary_subtotal">Subtotal (%1$d artículos)</string>
+    <string name="cart_summary_total">Total a pagar</string>
+    <string name="cart_summary_taxes">Impuestos incluidos</string>
+    <string name="cart_continue">Continuar con la compra</string>
+    <string name="cart_add_to_cart">Agregar al carrito</string>
+    <string name="cart_added">Agregado al carrito</string>
+    <string name="cart_select_size_first">Elige una talla primero.</string>
+
+    <string name="cart_error_insufficient_stock">No hay suficiente stock disponible.</string>
+    <string name="cart_error_max_quantity">Alcanzaste la cantidad máxima (99).</string>
+    <string name="cart_error_course_already_owned">Ya tienes este curso.</string>
+    <string name="cart_error_order_not_payable">Esta orden ya no se puede pagar.</string>
+    <string name="cart_error_order_expired">La orden expiró. Vuelve a intentar la compra.</string>
+    <string name="cart_error_checkout_in_progress">Ya estamos procesando tu compra, espera un momento.</string>
+    <string name="cart_error_address_required">Agrega una dirección de envío para continuar.</string>
+    <string name="cart_error_validation">Revisa los datos e inténtalo de nuevo.</string>
+    <string name="cart_error_empty">Tu carrito está vacío.</string>
+    <string name="cart_error_invalid_item">Ese artículo no se puede agregar al carrito.</string>
+    <string name="cart_error_course_not_free">Este curso tiene costo: agrégalo al carrito para comprarlo.</string>
+    <string name="cart_error_not_found">No encontramos ese artículo.</string>
+    <string name="cart_error_server">Tuvimos un problema al procesar tu carrito. Inténtalo más tarde.</string>
+
+    <string name="checkout_title">Pago seguro</string>
+    <string name="checkout_subtitle">Finaliza tu compra y comienza de inmediato</string>
+    <string name="checkout_ssl">SSL Seguro</string>
+    <string name="checkout_order_summary">Resumen de la orden</string>
+    <string name="checkout_items_count">%1$d artículos</string>
+    <string name="checkout_badge_course">Acceso inmediato</string>
+    <string name="checkout_badge_shipping">Envío a domicilio</string>
+    <string name="checkout_subtotal">Subtotal</string>
+    <string name="checkout_total">Total a pagar</string>
+    <string name="checkout_taxes">Impuestos locales incluidos</string>
+    <string name="checkout_shipping_address">Dirección de envío</string>
+    <string name="checkout_card_data">Datos de tarjeta</string>
+    <string name="checkout_card_number">Número de tarjeta</string>
+    <string name="checkout_card_holder">Nombre en la tarjeta</string>
+    <string name="checkout_pay">Pagar %1$s</string>
+    <string name="checkout_legal">Al completar la compra aceptas los Términos de servicio de Liora.</string>
+    <string name="checkout_test_cards">Pasarela de prueba: usa 4242 4242 4242 4242 para aprobar el pago.</string>
+    <string name="payment_error_card_number">Ingresa un número de tarjeta válido (13 a 19 dígitos).</string>
+    <string name="payment_error_holder_name">Ingresa el nombre que aparece en la tarjeta.</string>
+    <string name="payment_declined_generic">La tarjeta fue rechazada. Prueba con otra.</string>
+    <string name="payment_declined_insufficient_funds">Fondos insuficientes. Prueba con otra tarjeta.</string>
+    <string name="payment_declined_expired_card">La tarjeta está vencida. Prueba con otra.</string>
+    <string name="payment_declined_invalid_card">El número de tarjeta no es válido.</string>
+    <string name="payment_declined_order_expired">La orden expiró. Vuelve a intentar la compra.</string>
+
+    <string name="payment_success_title">¡Pago completado!</string>
+    <string name="payment_success_message">Tu compra se realizó con éxito. Ya puedes ver tus cursos y seguir tu pedido.</string>
+    <string name="payment_success_my_courses">Ir a mis cursos</string>
+    <string name="payment_success_orders">Ver mis pedidos</string>
+
+    <string name="course_enroll_free">Inscribirme gratis</string>
+    <string name="course_go_to_course">Ir al curso</string>
+    <string name="course_enrolled_ok">¡Listo! Ya estás inscrito.</string>
 
     <!-- Mis Cursos (#28) -->
     <string name="public_courses_title">Cursos</string>
