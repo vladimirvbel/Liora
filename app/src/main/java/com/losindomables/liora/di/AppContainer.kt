@@ -12,6 +12,14 @@ import com.losindomables.liora.data.remote.ApiClient
 import com.losindomables.liora.data.remote.AuthApi
 import com.losindomables.liora.data.remote.api.CatalogApiService
 import com.losindomables.liora.data.remote.api.CourseApiService
+import com.losindomables.liora.data.remote.api.SellerApiService
+import com.losindomables.liora.data.remote.media.CloudinaryMediaUploader
+import com.losindomables.liora.data.remote.media.ContentResolverMediaInspector
+import com.losindomables.liora.data.remote.media.ContentResolverUriPartFactory
+import com.losindomables.liora.data.repository.SellerRepositoryImpl
+import com.losindomables.liora.seller.data.SellerRepository
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import com.losindomables.liora.data.remote.error.ApiErrorDeserializer
 import com.losindomables.liora.data.remote.error.ApiErrorDto
 import com.losindomables.liora.data.remote.error.ApiErrorMapper
@@ -37,6 +45,7 @@ interface AppContainer {
     val authRepository: AuthRepository
     val productRepository: ProductRepository
     val courseRepository: CourseRepository
+    val sellerRepository: SellerRepository
 }
 
 /**
@@ -95,6 +104,32 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             errorMapper = errorMapper,
             courseMapper = com.losindomables.liora.data.remote.mapper.CourseMapper(),
             ioDispatcher = Dispatchers.IO
+        )
+    }
+    /**
+     * Cliente EXCLUSIVO para Cloudinary: se construye desde cero (no con `newBuilder()` del
+     * cliente de la API) para no heredar `AuthInterceptor` y filtrar el JWT a un tercero.
+     * Sin logging de body: un video completo en memoria provocaría OOM.
+     */
+    private val uploadHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(120, TimeUnit.SECONDS)
+            // Tras recibir el video, Cloudinary lo procesa antes de responder.
+            .readTimeout(300, TimeUnit.SECONDS)
+            .build()
+    }
+
+    override val sellerRepository: SellerRepository by lazy {
+        SellerRepositoryImpl(
+            api = apiClient.createService(SellerApiService::class.java),
+            inspector = ContentResolverMediaInspector(context),
+            uploader = CloudinaryMediaUploader(
+                client = uploadHttpClient,
+                partFactory = ContentResolverUriPartFactory(context.applicationContext.contentResolver),
+                errorMapper = errorMapper
+            ),
+            errorMapper = errorMapper
         )
     }
 }

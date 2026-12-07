@@ -1,13 +1,21 @@
 package com.losindomables.liora.data.repository
 
+import com.losindomables.liora.catalog.domain.PagedResult
 import com.losindomables.liora.courses.data.CourseRepository
 import com.losindomables.liora.courses.domain.Course
+import com.losindomables.liora.courses.domain.CourseLevel
+import com.losindomables.liora.courses.domain.Lesson
 import com.losindomables.liora.data.remote.api.CourseApiService
 import com.losindomables.liora.data.remote.error.ErrorMapper
 import com.losindomables.liora.data.remote.mapper.CourseMapper
 import com.losindomables.liora.domain.error.AppError
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import retrofit2.Response
 
 class CourseRepositoryImpl(
     private val courseApiService: CourseApiService,
@@ -17,42 +25,93 @@ class CourseRepositoryImpl(
 ) : CourseRepository {
 
     override suspend fun getCourses(): Result<List<Course>> = withContext(ioDispatcher) {
-        try {
-            val response = courseApiService.getMyCourses() // You could use getAllCourses if it's for everyone, or getMyCourses if authenticated
-            if (response.isSuccessful) {
-                val body = response.body()
-                if (body != null) {
-                    Result.success(body.content.map { courseMapper.toDomain(it) })
-                } else {
-                    Result.failure(AppError.Unknown("Empty response body"))
-                }
-            } else {
-                Result.failure(errorMapper.mapHttpError(response))
+        call { courseApiService.getMyCourses() }
+            .map { page -> page.content.map(courseMapper::toDomain) }
+    }
+
+    override suspend fun getPublishedCourses(
+        page: Int,
+        size: Int,
+        search: String?,
+        level: CourseLevel?
+    ): Result<PagedResult<Course>> =
+        withContext(ioDispatcher) {
+            call {
+                courseApiService.getPublishedCourses(
+                    page = page,
+                    size = size,
+                    search = search?.trim()?.takeIf { it.isNotEmpty() },
+                    level = level?.name
+                )
+            }.map { dto ->
+                PagedResult(
+                    items = dto.content.map(courseMapper::toDomain),
+                    page = dto.page,
+                    size = dto.size,
+                    totalElements = dto.totalElements.toLong(),
+                    totalPages = dto.totalPages,
+                    last = dto.last
+                )
             }
+        }
+
+    override suspend fun getCourse(courseId: String): Result<Course> = withContext(ioDispatcher) {
+        val id = courseId.toLongOrNull() ?: return@withContext Result.failure(AppError.NotFound)
+        try {
+            val detail = call { courseApiService.getCourseById(id) }.getOrElse { return@withContext Result.failure(it) }
+
+            // L-01 requiere inscripción. Si el cliente no la tiene, el backend responde 403 (y a veces
+            // 500 por un bug del servidor); en ambos casos lo tratamos como "sin acceso" para no romper
+            // la pantalla con un error genérico de servidor.
+            val summaries = call { courseApiService.getCourseLessons(id) }.getOrElse { err ->
+                return@withContext Result.failure(err.asNoAccessOrSelf())
+            }
+
+            // L-01 no trae el video; L-03 sí, con URL firmada temporal. Se piden en paralelo.
+            val lessons: List<Lesson> = coroutineScope {
+                summaries.map { summary ->
+                    async {
+                        val summaryLesson = courseMapper.toDomain(summary, courseId)
+                        val lessonId = summary.id ?: return@async summaryLesson
+                        call { courseApiService.getLesson(lessonId) }
+                            .map { courseMapper.toDomain(it) }
+                            .getOrElse { err -> if (err is AppError.NotFound) summaryLesson else throw err }
+                    }
+                }.awaitAll()
+            }
+
+            Result.success(courseMapper.toDomain(detail, summaries).copy(lessons = lessons.sortedBy { it.order }))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: AppError) {
+            Result.failure(e.asNoAccessOrSelf())
         } catch (e: Exception) {
             Result.failure(errorMapper.mapException(e))
         }
     }
 
-    override suspend fun getCourse(courseId: String): Result<Course> = withContext(ioDispatcher) {
-        try {
-            val response = courseApiService.getCourseById(courseId)
-            if (response.isSuccessful) {
-                val body = response.body()
-                if (body != null) {
-                    Result.success(courseMapper.toDomain(body))
-                } else {
-                    Result.failure(AppError.Unknown("Empty response body"))
-                }
-            } else {
-                if (response.code() == 404) {
-                    Result.failure(AppError.NotFound)
-                } else {
-                    Result.failure(errorMapper.mapHttpError(response))
-                }
-            }
-        } catch (e: Exception) {
-            Result.failure(errorMapper.mapException(e))
+    /**
+     * El acceso al contenido de un curso (L-01/L-03) exige inscripción. Cuando falta, el backend
+     * debería responder 403, pero hoy a veces devuelve 5xx; mapeamos ese caso a [AppError.Forbidden]
+     * para mostrar "no tienes acceso" en vez de un error de servidor confuso.
+     */
+    private fun Throwable.asNoAccessOrSelf(): Throwable = when (this) {
+        is AppError.Forbidden, is AppError.Unauthorized -> AppError.Forbidden
+        is AppError.Server -> AppError.Forbidden
+        else -> this
+    }
+
+    private suspend fun <T> call(block: suspend () -> Response<T>): Result<T> = try {
+        val response = block()
+        val body = response.body()
+        when {
+            !response.isSuccessful -> Result.failure(errorMapper.mapHttpError(response))
+            body == null -> Result.failure(AppError.Unknown("Empty response body"))
+            else -> Result.success(body)
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(errorMapper.mapException(e))
     }
 }

@@ -110,7 +110,7 @@ class CoursesViewModelTest {
 
         fakeRepo.coursesResult = Result.success(
             listOf(
-                Course("c1", "Patronaje", "Bases", null, "Liora", emptyList())
+                Course("c1", "Patronaje", "Bases", null, "Liora", lessons = emptyList())
             )
         )
         viewModel.retry()
@@ -143,6 +143,14 @@ class CoursesViewModelTest {
             getCoursesCallCount++
             return coursesResult
         }
+
+        override suspend fun getPublishedCourses(
+            page: Int,
+            size: Int,
+            search: String?,
+            level: com.losindomables.liora.courses.domain.CourseLevel?
+        ): Result<com.losindomables.liora.catalog.domain.PagedResult<Course>> =
+            Result.failure(UnsupportedOperationException("Not used"))
 
         override suspend fun getCourse(courseId: String): Result<Course> {
             return Result.failure(UnsupportedOperationException("Not used in CoursesViewModelTest"))

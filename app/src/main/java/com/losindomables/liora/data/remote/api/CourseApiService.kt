@@ -1,40 +1,45 @@
 package com.losindomables.liora.data.remote.api
 
+import com.losindomables.liora.data.remote.dto.CourseDetailDto
 import com.losindomables.liora.data.remote.dto.CourseDto
+import com.losindomables.liora.data.remote.dto.LessonDto
+import com.losindomables.liora.data.remote.dto.LessonSummaryDto
 import com.losindomables.liora.data.remote.dto.PagedResponseDto
-import okhttp3.MultipartBody
-import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.GET
-import retrofit2.http.Multipart
-import retrofit2.http.POST
-import retrofit2.http.PUT
-import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Query
 
+/**
+ * Lectura de cursos y lecciones del usuario autenticado. La creación vive en [SellerApiService]
+ * (el backend recibe JSON; el archivo va directo a Cloudinary).
+ */
 interface CourseApiService {
 
+    /** C-01: catálogo público de cursos publicados (paginado, sin token). */
+    @GET("api/v1/cursos")
+    suspend fun getPublishedCourses(
+        @Query("page") page: Int? = null,
+        @Query("size") size: Int? = null,
+        @Query("sort") sort: String? = null,
+        @Query("search") search: String? = null,
+        @Query("category") category: String? = null,
+        @Query("level") level: String? = null
+    ): Response<PagedResponseDto<CourseDto>>
+
+    /** C-06: VENDEDOR/ADMIN = cursos que creó; CLIENTE = cursos en los que está inscrito. */
     @GET("api/v1/me/cursos")
     suspend fun getMyCourses(): Response<PagedResponseDto<CourseDto>>
 
-    @Multipart
-    @POST("api/v1/cursos")
-    suspend fun createCourse(
-        @Part("data") data: RequestBody,
-        @Part image: MultipartBody.Part? = null
-    ): Response<CourseDto>
-
+    /** C-02: detalle público con temario. */
     @GET("api/v1/cursos/{id}")
-    suspend fun getCourseById(@Path("id") id: String): Response<CourseDto>
+    suspend fun getCourseById(@Path("id") id: Long): Response<CourseDetailDto>
 
-    @Multipart
-    @PUT("api/v1/cursos/{id}")
-    suspend fun updateCourse(
-        @Path("id") id: String,
-        @Part("data") data: RequestBody,
-        @Part image: MultipartBody.Part? = null
-    ): Response<CourseDto>
+    /** L-01: lecciones del curso sin URL de video (requiere token). */
+    @GET("api/v1/cursos/{courseId}/lecciones")
+    suspend fun getCourseLessons(@Path("courseId") courseId: Long): Response<List<LessonSummaryDto>>
 
-    @PUT("api/v1/cursos/{id}/publish")
-    suspend fun publishCourse(@Path("id") id: String): Response<CourseDto>
+    /** L-03: una lección con la URL firmada (temporal) de su video. */
+    @GET("api/v1/lecciones/{id}")
+    suspend fun getLesson(@Path("id") lessonId: Long): Response<LessonDto>
 }

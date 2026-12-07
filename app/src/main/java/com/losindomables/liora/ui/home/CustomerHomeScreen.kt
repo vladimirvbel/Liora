@@ -30,6 +30,8 @@ import com.losindomables.liora.ui.components.LioraBottomBar
 import com.losindomables.liora.ui.components.RolePlaceholderScreen
 import com.losindomables.liora.ui.courses.CoursesScreen
 import com.losindomables.liora.ui.courses.CoursesViewModel
+import com.losindomables.liora.ui.courses.PublicCoursesScreen
+import com.losindomables.liora.ui.courses.PublicCoursesViewModel
 import com.losindomables.liora.ui.navigation.AppRoutes
 import com.losindomables.liora.ui.navigation.CatalogViewModelFactory
 
@@ -90,7 +92,12 @@ fun CustomerHomeScreen(
                 )
             }
             composable(AppRoutes.COURSES) {
-                PublicCoursesPlaceholderScreen(
+                val publicCoursesViewModel: PublicCoursesViewModel = viewModel(
+                    factory = PublicCoursesViewModel.Factory(courseRepository)
+                )
+                PublicCoursesScreen(
+                    viewModel = publicCoursesViewModel,
+                    onCourseClick = onNavigateToCourse,
                     onNavigateToMyCourses = {
                         navController.navigate(AppRoutes.MY_COURSES)
                     }
@@ -124,33 +131,6 @@ fun CustomerHomeScreen(
             composable(AppRoutes.PROFILE) {
                 RolePlaceholderScreen("Perfil", "Ajustes y cuenta", onLogoutClick = onLogoutClick)
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PublicCoursesPlaceholderScreen(onNavigateToMyCourses: () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Catálogo de Cursos") },
-                actions = {
-                    IconButton(onClick = onNavigateToMyCourses) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                            contentDescription = "Mis cursos"
-                        )
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("Catálogo público de cursos (En construcción)")
         }
     }
 }

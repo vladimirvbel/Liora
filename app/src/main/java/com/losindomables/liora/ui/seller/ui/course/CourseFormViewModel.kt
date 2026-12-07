@@ -2,31 +2,49 @@ package com.losindomables.liora.ui.seller.ui.course
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.losindomables.liora.domain.error.AppError
+import com.losindomables.liora.seller.data.SellerRepository
+import com.losindomables.liora.seller.domain.MediaFolder
+import com.losindomables.liora.seller.domain.MediaPolicy
+import com.losindomables.liora.seller.domain.NewCourse
+import com.losindomables.liora.ui.seller.courseFieldOf
 import com.losindomables.liora.ui.seller.domain.model.CourseField
 import com.losindomables.liora.ui.seller.domain.model.CourseFormState
 import com.losindomables.liora.ui.seller.domain.model.FieldError
 import com.losindomables.liora.ui.seller.domain.validation.FormValidators
+import com.losindomables.liora.ui.seller.mapFields
+import com.losindomables.liora.ui.seller.toAppError
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-class CourseFormViewModel : ViewModel() {
+class CourseFormViewModel(
+    private val repository: SellerRepository
+) : ViewModel() {
 
     private val _state = MutableStateFlow(CourseFormState())
     val state: StateFlow<CourseFormState> = _state.asStateFlow()
 
-    fun onTitleChange(title: String) {
+    private var inspectJob: Job? = null
+    private var submitJob: Job? = null
+
+    private fun clearError(field: CourseField, transform: (CourseFormState) -> CourseFormState) {
         _state.update {
-            it.copy(title = title, errors = it.errors - CourseField.TITLE)
+            transform(it).let { s ->
+                s.copy(errors = s.errors - field, serverErrors = s.serverErrors - field)
+            }
         }
     }
 
-    fun onDescriptionChange(description: String) {
-        _state.update {
-            it.copy(description = description, errors = it.errors - CourseField.DESCRIPTION)
-        }
-    }
+    fun onTitleChange(title: String) = clearError(CourseField.TITLE) { it.copy(title = title) }
+
+    fun onDescriptionChange(description: String) =
+        clearError(CourseField.DESCRIPTION) { it.copy(description = description) }
 
     fun onLevelChange(level: String) {
         _state.update { it.copy(level = level) }
@@ -36,36 +54,141 @@ class CourseFormViewModel : ViewModel() {
         _state.update { it.copy(category = category) }
     }
 
-    fun onPriceChange(price: String) {
-        _state.update {
-            it.copy(price = price, errors = it.errors - CourseField.PRICE)
-        }
-    }
+    fun onPriceChange(price: String) = clearError(CourseField.PRICE) { it.copy(price = price) }
 
     fun onCoverImagePicked(uri: Uri?) {
-        _state.update {
-            it.copy(coverImageUri = uri, errors = it.errors - CourseField.COVER_IMAGE)
+        inspectJob?.cancel()
+        if (uri == null) {
+            clearError(CourseField.COVER_IMAGE) {
+                it.copy(coverImageUri = null, coverInfo = null, uploadedCover = null)
+            }
+            return
+        }
+        clearError(CourseField.COVER_IMAGE) {
+            it.copy(coverImageUri = uri, coverInfo = null, uploadedCover = null)
+        }
+        inspectJob = viewModelScope.launch {
+            repository.inspectMedia(uri)
+                .onSuccess { info ->
+                    val issue = MediaPolicy.validate(info, MediaFolder.COURSES)
+                    _state.update { s ->
+                        when {
+                            s.coverImageUri != uri -> s
+                            issue != null -> s.copy(
+                                coverImageUri = null,
+                                coverInfo = null,
+                                errors = s.errors + (CourseField.COVER_IMAGE to FormValidators.mediaError(issue))
+                            )
+                            else -> s.copy(coverInfo = info)
+                        }
+                    }
+                }
+                .onFailure {
+                    _state.update { s ->
+                        if (s.coverImageUri != uri) s else s.copy(
+                            coverImageUri = null,
+                            errors = s.errors + (CourseField.COVER_IMAGE to FieldError.FILE_UNREADABLE)
+                        )
+                    }
+                }
         }
     }
 
     fun onSubmit() {
-        val currentState = _state.value
-        val newErrors = mutableMapOf<CourseField, FieldError>()
+        val current = _state.value
+        if (current.isSubmitting) return
 
-        FormValidators.validateRequired(currentState.title)?.let { newErrors[CourseField.TITLE] = it }
-        FormValidators.validateRequired(currentState.description)?.let { newErrors[CourseField.DESCRIPTION] = it }
-        FormValidators.validatePrice(currentState.price)?.let { newErrors[CourseField.PRICE] = it }
-        FormValidators.validateMedia(currentState.coverImageUri)?.let { newErrors[CourseField.COVER_IMAGE] = it }
+        val errors = mutableMapOf<CourseField, FieldError>()
+        FormValidators.validateRequired(current.title)?.let { errors[CourseField.TITLE] = it }
+        FormValidators.validateRequired(current.description)?.let { errors[CourseField.DESCRIPTION] = it }
+        FormValidators.validatePrice(current.price)?.let { errors[CourseField.PRICE] = it }
+        FormValidators.validateMedia(current.coverImageUri)?.let { errors[CourseField.COVER_IMAGE] = it }
 
-        if (newErrors.isEmpty()) {
-            _state.update { it.copy(isReady = true, errors = emptyMap()) }
-            // TODO #33: llamar al repositorio para crear o actualizar el curso
-        } else {
-            _state.update { it.copy(errors = newErrors, isReady = false) }
+        if (errors.isNotEmpty()) {
+            _state.update { it.copy(errors = errors, serverErrors = emptyMap()) }
+            return
+        }
+
+        val uri = current.coverImageUri ?: return
+        val info = current.coverInfo ?: return
+
+        _state.update {
+            it.copy(
+                isSubmitting = true,
+                uploadProgress = null,
+                submitError = null,
+                errors = emptyMap(),
+                serverErrors = emptyMap()
+            )
+        }
+
+        submitJob = viewModelScope.launch {
+            val uploaded = current.uploadedCover
+                ?: repository.uploadMedia(uri, info, MediaFolder.COURSES) { progress ->
+                    _state.update { it.copy(uploadProgress = progress) }
+                }.getOrElse { fail(it); return@launch }
+
+            _state.update { it.copy(uploadedCover = uploaded, uploadProgress = null) }
+
+            val course = NewCourse(
+                title = current.title,
+                description = current.description,
+                category = current.category,
+                level = current.level,
+                price = current.price.trim().toBigDecimal(),
+                currency = current.currency,
+                coverPublicId = uploaded.publicId,
+                // No hay endpoint de "publicar": se publica al crear para que el cliente lo vea.
+                published = true
+            )
+
+            repository.createCourse(course)
+                .onSuccess { id -> _state.value = CourseFormState(createdCourseId = id) }
+                .onFailure { fail(it) }
         }
     }
 
-    fun onReadyHandled() {
-        _state.update { it.copy(isReady = false) }
+    fun onCancelSubmit() {
+        submitJob?.cancel()
+        _state.update { it.copy(isSubmitting = false, uploadProgress = null) }
+    }
+
+    fun onCourseCreatedHandled() {
+        _state.update { it.copy(createdCourseId = null) }
+    }
+
+    fun onSubmitErrorDismissed() {
+        _state.update { it.copy(submitError = null) }
+    }
+
+    private fun fail(error: Throwable) {
+        val app = error.toAppError()
+        _state.update { s ->
+            val base = s.copy(isSubmitting = false, uploadProgress = null)
+            when (app) {
+                is AppError.Validation -> {
+                    val mapping = app.mapFields(::courseFieldOf)
+                    base.copy(
+                        serverErrors = mapping.byField,
+                        submitError = if (mapping.hasUnmapped) app else null
+                    )
+                }
+                is AppError.PayloadTooLarge -> base.copy(
+                    errors = s.errors + (CourseField.COVER_IMAGE to FieldError.FILE_TOO_LARGE),
+                    submitError = null
+                )
+                else -> base.copy(submitError = app)
+            }
+        }
+    }
+
+    class Factory(private val repository: SellerRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            require(modelClass.isAssignableFrom(CourseFormViewModel::class.java)) {
+                "Unknown ViewModel class: ${modelClass.name}"
+            }
+            return CourseFormViewModel(repository) as T
+        }
     }
 }

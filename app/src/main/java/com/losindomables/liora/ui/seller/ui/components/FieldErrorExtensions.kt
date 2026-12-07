@@ -16,4 +16,10 @@ fun FieldError.toErrorMessage(): String = when (this) {
     FieldError.NEGATIVE_VALUE -> stringResource(R.string.seller_error_negative)
     FieldError.NOT_INTEGER -> stringResource(R.string.seller_error_not_integer)
     FieldError.MAX_TWO_DECIMALS -> stringResource(R.string.seller_error_max_two_decimals)
+    FieldError.UNSUPPORTED_FORMAT -> stringResource(R.string.seller_error_unsupported_format)
+    FieldError.FILE_TOO_LARGE -> stringResource(R.string.seller_error_file_too_large)
+    FieldError.FILE_TOO_LONG -> stringResource(R.string.seller_error_file_too_long)
+    FieldError.FILE_EMPTY -> stringResource(R.string.seller_error_file_empty)
+    FieldError.FILE_UNREADABLE -> stringResource(R.string.seller_error_file_unreadable)
+    FieldError.SIZES_TOO_LONG -> stringResource(R.string.seller_error_sizes_too_long)
 }

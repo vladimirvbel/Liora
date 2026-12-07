@@ -1,6 +1,7 @@
 package com.losindomables.liora.ui.courses
 
 import com.losindomables.liora.courses.domain.Course
+import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.courses.domain.Lesson
 import com.losindomables.liora.domain.model.AppError
 import com.losindomables.liora.domain.error.AppError as DomainAppError
@@ -23,7 +24,8 @@ data class CourseUi(
     val thumbnailUrl: String?,
     val instructorName: String,
     val lessonCount: Int,
-    val progressPercent: Int = 0
+    val progressPercent: Int = 0,
+    val level: CourseLevel? = null
 ) {
     val isCompleted: Boolean get() = progressPercent >= 100
 }
@@ -89,8 +91,9 @@ fun Course.toUi(): CourseUi = CourseUi(
     description = description,
     thumbnailUrl = thumbnailUrl,
     instructorName = instructorName,
-    lessonCount = lessons.size,
-    progressPercent = progressPercent.coerceIn(0, 100)
+    lessonCount = lessonCount,
+    progressPercent = progressPercent.coerceIn(0, 100),
+    level = level
 )
 
 fun Lesson.toUi(): LessonUi = LessonUi(
@@ -108,7 +111,7 @@ internal fun Throwable.toCourseAppError(): AppError {
         is DomainAppError.Network -> AppError.NetworkError(this.message)
         is DomainAppError.Server -> AppError.ServerError(this.code, this.message)
         is DomainAppError.Unauthorized -> AppError.ServerError(401, this.message)
-        is DomainAppError.Forbidden -> AppError.ServerError(403, "Acceso denegado: no tienes los permisos requeridos")
+        is DomainAppError.Forbidden -> AppError.Forbidden
         is DomainAppError.Unknown -> AppError.UnknownError(this.message)
         else -> if (message?.contains("no encontrado", ignoreCase = true) == true) {
             AppError.NotFound

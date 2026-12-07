@@ -21,14 +21,18 @@ import com.losindomables.liora.ui.theme.LioraRose
 fun SellerPillButton(
     text: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         shape = RoundedCornerShape(28.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = LioraRose,
-            contentColor = Color.White
+            contentColor = Color.White,
+            disabledContainerColor = LioraRose.copy(alpha = 0.45f),
+            disabledContentColor = Color.White.copy(alpha = 0.8f)
         ),
         modifier = modifier
             .fillMaxWidth()

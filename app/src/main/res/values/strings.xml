@@ -6,6 +6,8 @@
     <string name="error_network">No pudimos conectarnos. Por favor, revisa tu conexión a internet.</string>
     <string name="error_server">Ocurrió un error en el servidor (Código: %1$d). Inténtalo más tarde.</string>
     <string name="error_validation">Por favor, revisa los siguientes campos:</string>
+    <string name="error_payload_too_large">El archivo es demasiado grande.</string>
+    <string name="error_conflict">La operación entra en conflicto con datos existentes.</string>
     <string name="error_unknown">Ocurrió un error inesperado.</string>
     <string name="retry">Reintentar</string>
     <string name="server_waking_up">El servidor está despertando, esto puede tardar unos segundos…</string>
@@ -23,9 +25,24 @@
     <string name="seller_error_not_integer">Ingresa un número entero válido.</string>
     <string name="seller_error_max_two_decimals">Máximo 2 decimales permitidos.</string>
 
-    <!-- Confirmaciones temporales hasta integrar Issue #33 -->
-    <string name="seller_product_ready_message">Prenda validada y lista para publicar (conexión pendiente en #33).</string>
-    <string name="seller_lesson_ready_message">Lección validada y lista para publicar (conexión pendiente en #33).</string>
+    <string name="seller_error_unsupported_format">Formato no permitido (imágenes: JPG, PNG o WebP; video: MP4).</string>
+    <string name="seller_error_file_too_large">El archivo excede el tamaño máximo (imágenes 5 MB, video 100 MB).</string>
+    <string name="seller_error_file_too_long">El video supera la duración máxima de 4 horas.</string>
+    <string name="seller_error_file_empty">El archivo está vacío.</string>
+    <string name="seller_error_file_unreadable">No se pudo leer el archivo. Elige otro.</string>
+    <string name="seller_error_sizes_too_long">Elegiste demasiadas tallas: el servidor admite hasta 20 caracteres en total.</string>
+
+    <!-- Publicación del vendedor (#34) -->
+    <string name="seller_product_saved_message">Prenda publicada correctamente.</string>
+    <string name="seller_lesson_saved_message">Lección publicada correctamente.</string>
+    <string name="seller_upload_preparing">Preparando subida…</string>
+    <string name="seller_upload_progress">Subiendo… %1$d %%</string>
+    <string name="seller_upload_saving">Procesando y guardando…</string>
+    <string name="seller_upload_cancel">Cancelar</string>
+    <string name="seller_upload_exit_title">¿Cancelar la subida?</string>
+    <string name="seller_upload_exit_message">Si sales ahora se detendrá la subida y tendrás que empezar de nuevo.</string>
+    <string name="seller_upload_exit_confirm">Cancelar subida</string>
+    <string name="seller_upload_exit_dismiss">Seguir subiendo</string>
 
     <!-- Cursos y Reproductor de Video (#28) -->
     <string name="courses_title">Cursos</string>
@@ -65,6 +82,18 @@
     <string name="course_forum_student_you">Tú • ahora</string>
 
     <!-- Mis Cursos (#28) -->
+    <string name="public_courses_title">Cursos</string>
+    <string name="public_courses_search_placeholder">Buscar</string>
+    <string name="public_courses_search_clear">Borrar búsqueda</string>
+    <string name="public_courses_enroll">Inscribirme</string>
+    <string name="public_courses_card_meta">Por %1$s · %2$d lecciones</string>
+    <string name="public_courses_empty_filtered">No hay cursos que coincidan con tu búsqueda.</string>
+    <string name="public_courses_load_more_error">No se pudieron cargar más cursos.</string>
+    <string name="course_level_beginner">Básico</string>
+    <string name="course_level_intermediate">Intermedio</string>
+    <string name="course_level_advanced">Avanzado</string>
+    <string name="course_not_enrolled">Aún no estás inscrito en este curso, así que su contenido no está disponible.</string>
+    <string name="course_back_to_catalog">Volver a cursos</string>
     <string name="my_courses_title">Mis cursos</string>
     <string name="my_courses_filter_in_progress">En curso</string>
     <string name="my_courses_filter_completed">Completado</string>

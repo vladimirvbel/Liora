@@ -1,6 +1,7 @@
 package com.losindomables.liora.ui.seller.ui.product
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -28,18 +30,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.losindomables.liora.R
 import com.losindomables.liora.ui.seller.domain.model.FieldError
 import com.losindomables.liora.ui.seller.domain.model.ProductField
 import com.losindomables.liora.ui.seller.domain.model.ProductFormState
+import com.losindomables.liora.ui.seller.ui.components.ConfirmCancelUploadDialog
 import com.losindomables.liora.ui.seller.ui.components.FormTextField
 import com.losindomables.liora.ui.seller.ui.components.MediaPickerField
 import com.losindomables.liora.ui.seller.ui.components.MediaType
@@ -47,6 +51,9 @@ import com.losindomables.liora.ui.seller.ui.components.SellerFormTab
 import com.losindomables.liora.ui.seller.ui.components.SellerPillButton
 import com.losindomables.liora.ui.seller.ui.components.SellerSegmentedSwitch
 import com.losindomables.liora.ui.seller.ui.components.SizeSelector
+import com.losindomables.liora.ui.seller.ui.components.SubmitErrorBanner
+import com.losindomables.liora.ui.seller.ui.components.UploadProgressCard
+import com.losindomables.liora.ui.seller.ui.components.toErrorMessage
 import com.losindomables.liora.ui.theme.LioraBlack
 import com.losindomables.liora.ui.theme.LioraCoral
 import com.losindomables.liora.ui.theme.LioraTheme
@@ -55,17 +62,31 @@ import com.losindomables.liora.ui.theme.LioraTheme
 fun ProductFormRoute(
     onNavigateBack: () -> Unit,
     onSwitchToCourse: () -> Unit = {},
-    viewModel: ProductFormViewModel = viewModel()
+    viewModel: ProductFormViewModel
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val readyMessage = stringResource(R.string.seller_product_ready_message)
+    val savedMessage = stringResource(R.string.seller_product_saved_message)
+    var showExitDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.isReady) {
-        if (state.isReady) {
-            snackbarHostState.showSnackbar(readyMessage)
-            viewModel.onReadyHandled()
+    LaunchedEffect(state.isSaved) {
+        if (state.isSaved) {
+            snackbarHostState.showSnackbar(savedMessage)
+            viewModel.onSavedHandled()
         }
+    }
+
+    // Con una subida en curso, salir la cancelaría: se pide confirmación.
+    BackHandler(enabled = state.isSubmitting) { showExitDialog = true }
+    if (showExitDialog) {
+        ConfirmCancelUploadDialog(
+            onConfirm = {
+                showExitDialog = false
+                viewModel.onCancelSubmit()
+                onNavigateBack()
+            },
+            onDismiss = { showExitDialog = false }
+        )
     }
 
     ProductFormScreen(
@@ -78,8 +99,11 @@ fun ProductFormRoute(
         onSizeToggle = viewModel::onSizeToggle,
         onImagePicked = viewModel::onImagePicked,
         onSubmit = viewModel::onSubmit,
+        onCancelSubmit = viewModel::onCancelSubmit,
         onSwitchToCourse = onSwitchToCourse,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = {
+            if (state.isSubmitting) showExitDialog = true else onNavigateBack()
+        }
     )
 }
 
@@ -95,6 +119,7 @@ fun ProductFormScreen(
     onImagePicked: (Uri?) -> Unit,
     onSubmit: () -> Unit,
     onNavigateBack: () -> Unit,
+    onCancelSubmit: () -> Unit = {},
     onSwitchToCourse: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -146,6 +171,8 @@ fun ProductFormScreen(
                 uri = state.imageUri,
                 mediaType = MediaType.IMAGE,
                 error = state.errors[ProductField.IMAGE],
+                serverError = state.serverErrors[ProductField.IMAGE],
+                enabled = !state.isSubmitting,
                 onPicked = onImagePicked
             )
 
@@ -154,7 +181,9 @@ fun ProductFormScreen(
                 onValueChange = onNameChange,
                 label = "Título de la prenda",
                 placeholder = "Ej. Vestido de Lino Natural",
-                error = state.errors[ProductField.NAME]
+                error = state.errors[ProductField.NAME],
+                serverError = state.serverErrors[ProductField.NAME],
+                enabled = !state.isSubmitting
             )
 
             FormTextField(
@@ -164,7 +193,9 @@ fun ProductFormScreen(
                 placeholder = "Describe materiales, detalles y corte",
                 singleLine = false,
                 minLines = 3,
-                error = state.errors[ProductField.DESCRIPTION]
+                error = state.errors[ProductField.DESCRIPTION],
+                serverError = state.serverErrors[ProductField.DESCRIPTION],
+                enabled = !state.isSubmitting
             )
 
             Row(
@@ -178,6 +209,8 @@ fun ProductFormScreen(
                     placeholder = "850.00",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     error = state.errors[ProductField.PRICE],
+                    serverError = state.serverErrors[ProductField.PRICE],
+                    enabled = !state.isSubmitting,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -188,20 +221,30 @@ fun ProductFormScreen(
                     placeholder = "10",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     error = state.errors[ProductField.STOCK],
+                    serverError = state.serverErrors[ProductField.STOCK],
+                    enabled = !state.isSubmitting,
                     modifier = Modifier.weight(1f)
                 )
             }
 
             SizeSelector(
                 selectedSizes = state.sizes,
-                onSizeToggle = onSizeToggle
+                onSizeToggle = { if (!state.isSubmitting) onSizeToggle(it) }
             )
+            (state.errors[ProductField.SIZE]?.toErrorMessage() ?: state.serverErrors[ProductField.SIZE])
+                ?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            if (state.isSubmitting) {
+                UploadProgressCard(progress = state.uploadProgress, onCancel = onCancelSubmit)
+            }
+            SubmitErrorBanner(error = state.submitError)
+
             SellerPillButton(
                 text = "SUBIR PRENDA",
-                onClick = onSubmit
+                onClick = onSubmit,
+                enabled = !state.isSubmitting
             )
 
             Spacer(modifier = Modifier.height(24.dp))

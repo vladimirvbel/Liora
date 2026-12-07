@@ -21,13 +21,18 @@ class ContentResolverUriPartFactory(
     override fun createPartFromUri(name: String, uri: Uri): MultipartBody.Part {
         var fileName: String? = null
         var mimeType: String? = null
+        var sizeBytes = -1L
 
         // 1. Intentamos obtener el tipo MIME
         mimeType = contentResolver.getType(uri)
 
         // 2. Intentamos obtener el nombre del archivo
-        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeIndex != -1 && !cursor.isNull(sizeIndex)) {
+                    sizeBytes = cursor.getLong(sizeIndex)
+                }
                 val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (nameIndex != -1) {
                     fileName = cursor.getString(nameIndex)
@@ -46,6 +51,9 @@ class ContentResolverUriPartFactory(
         // 3. Crear RequestBody con streaming asíncrono
         val requestBody = object : RequestBody() {
             override fun contentType() = mimeType.toMediaTypeOrNull()
+
+            // Con el tamaño conocido OkHttp no usa chunked y se puede calcular el progreso.
+            override fun contentLength(): Long = sizeBytes
 
             override fun writeTo(sink: BufferedSink) {
                 // Al abrir el InputStream aquí, solo se lee cuando OkHttp va a enviar los bytes.

@@ -1,49 +1,80 @@
 package com.losindomables.liora.data.remote.mapper
 
 import com.losindomables.liora.courses.domain.Course
+import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.courses.domain.Lesson
+import com.losindomables.liora.data.remote.dto.CourseDetailDto
 import com.losindomables.liora.data.remote.dto.CourseDto
 import com.losindomables.liora.data.remote.dto.LessonDto
+import com.losindomables.liora.data.remote.dto.LessonSummaryDto
+import java.util.Locale
 
+/** Convierte los DTOs del backend (`CourseResponse`, `LessonResponse`...) al dominio. */
 class CourseMapper {
 
-    fun toDomain(dto: CourseDto): Course {
-        val thumbnailUrl = dto.thumbnailUrl?.let { ensureHttps(it) }
+    /** Tarjeta de listado (C-01 / C-06): sin lecciones, solo el conteo. */
+    fun toDomain(dto: CourseDto): Course = Course(
+        id = dto.id?.toString().orEmpty(),
+        title = dto.title.orEmpty(),
+        description = dto.description.orEmpty(),
+        thumbnailUrl = dto.coverUrl?.let(::ensureHttps),
+        instructorName = dto.sellerName ?: DEFAULT_INSTRUCTOR,
+        level = CourseLevel.fromApi(dto.level),
+        lessons = emptyList(),
+        lessonCount = (dto.lessonsCount ?: 0L).toInt()
+    )
 
-        val lessons = dto.lessons?.map { toDomain(it, dto.id) }
-            ?.sortedBy { it.order }
-            ?: emptyList()
-
+    /** Detalle (C-02) combinado con las lecciones del curso (L-01), ya ordenadas. */
+    fun toDomain(dto: CourseDetailDto, lessons: List<LessonSummaryDto>): Course {
+        val courseId = dto.id?.toString().orEmpty()
+        val mapped = lessons.map { toDomain(it, courseId) }.sortedBy { it.order }
         return Course(
-            id = dto.id,
-            title = dto.title,
-            description = dto.description,
-            thumbnailUrl = thumbnailUrl,
-            instructorName = dto.instructorName ?: "Instructor",
-            lessons = lessons,
-            progressPercent = 0
+            id = courseId,
+            title = dto.title.orEmpty(),
+            description = dto.description.orEmpty(),
+            thumbnailUrl = dto.coverUrl?.let(::ensureHttps),
+            instructorName = dto.sellerName ?: DEFAULT_INSTRUCTOR,
+            level = CourseLevel.fromApi(dto.level),
+            lessons = mapped,
+            lessonCount = mapped.size
         )
     }
 
-    private fun toDomain(dto: LessonDto, courseId: String): Lesson {
-        val videoUrl = dto.videoUrl?.let { ensureHttps(it) }
+    /** Lección sin video: la URL firmada caduca, así que se pide aparte con [toDomain] de `LessonDto`. */
+    fun toDomain(dto: LessonSummaryDto, courseId: String): Lesson = Lesson(
+        id = dto.id?.toString().orEmpty(),
+        courseId = dto.courseId?.toString() ?: courseId,
+        title = dto.title.orEmpty(),
+        description = dto.description.orEmpty(),
+        videoUrl = null,
+        order = dto.orderIndex ?: 0,
+        durationLabel = formatDuration(dto.durationSeconds)
+    )
 
-        return Lesson(
-            id = dto.id,
-            courseId = dto.courseId ?: courseId,
-            title = dto.title,
-            description = dto.description ?: "",
-            videoUrl = videoUrl,
-            order = dto.order,
-            durationLabel = "" // Add appropriate formatting if duration is available in the DTO
-        )
+    /** Lección completa (L-03) con la URL firmada del video. */
+    fun toDomain(dto: LessonDto): Lesson = Lesson(
+        id = dto.id?.toString().orEmpty(),
+        courseId = dto.courseId?.toString().orEmpty(),
+        title = dto.title.orEmpty(),
+        description = dto.description.orEmpty(),
+        videoUrl = dto.video?.url?.let(::ensureHttps),
+        order = dto.orderIndex ?: 0,
+        durationLabel = formatDuration(dto.durationSeconds)
+    )
+
+    private fun formatDuration(seconds: Int?): String {
+        if (seconds == null || seconds <= 0) return ""
+        val h = seconds / 3600
+        val m = (seconds % 3600) / 60
+        val s = seconds % 60
+        return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s)
+        else String.format(Locale.US, "%d:%02d", m, s)
     }
 
-    private fun ensureHttps(url: String): String {
-        return if (url.startsWith("http://")) {
-            url.replaceFirst("http://", "https://")
-        } else {
-            url
-        }
+    private fun ensureHttps(url: String): String =
+        if (url.startsWith("http://")) url.replaceFirst("http://", "https://") else url
+
+    private companion object {
+        const val DEFAULT_INSTRUCTOR = "Instructor"
     }
 }

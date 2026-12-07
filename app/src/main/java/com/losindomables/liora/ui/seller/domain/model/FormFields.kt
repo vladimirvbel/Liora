@@ -5,6 +5,7 @@ enum class ProductField {
     DESCRIPTION,
     PRICE,
     STOCK,
+    SIZE,
     IMAGE,
     CATEGORY,
     CURRENCY

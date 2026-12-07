@@ -29,12 +29,16 @@ fun FormTextField(
     label: String,
     modifier: Modifier = Modifier,
     error: FieldError? = null,
+    /** Mensaje devuelto por el backend para este campo (400); tiene prioridad sobre [error]. */
+    serverError: String? = null,
+    enabled: Boolean = true,
     placeholder: String = "",
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     singleLine: Boolean = true,
     minLines: Int = 1
 ) {
-    val borderColor = if (error != null) {
+    val hasError = error != null || serverError != null
+    val borderColor = if (hasError) {
         MaterialTheme.colorScheme.error
     } else {
         Color(0xFFEBE3E3)
@@ -56,7 +60,7 @@ fun FormTextField(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (error != null) {
+                    color = if (hasError) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -68,7 +72,8 @@ fun FormTextField(
                     placeholder = if (placeholder.isNotEmpty()) {
                         { Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) }
                     } else null,
-                    isError = error != null,
+                    isError = hasError,
+                    enabled = enabled,
                     keyboardOptions = keyboardOptions,
                     singleLine = singleLine,
                     minLines = minLines,
@@ -87,9 +92,9 @@ fun FormTextField(
             }
         }
 
-        if (error != null) {
+        if (hasError) {
             Text(
-                text = error.toErrorMessage(),
+                text = serverError ?: error?.toErrorMessage().orEmpty(),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp, start = 12.dp)

@@ -19,6 +19,8 @@ fun AppError.toUserMessage(context: Context): String {
         is AppError.NotFound -> context.getString(R.string.error_not_found)
         is AppError.Network -> context.getString(R.string.error_network)
         is AppError.Server -> context.getString(R.string.error_server, this.code)
+        is AppError.PayloadTooLarge -> this.message ?: context.getString(R.string.error_payload_too_large)
+        is AppError.Conflict -> this.message ?: context.getString(R.string.error_conflict)
         is AppError.Validation -> {
             val sb = StringBuilder(context.getString(R.string.error_validation))
             this.fieldErrors.forEach { fieldError ->
@@ -54,6 +56,8 @@ fun Throwable.toCatalogModelError(): ModelAppError {
         is AppError.Forbidden -> ModelAppError.Forbidden
         is AppError.NotFound -> ModelAppError.NotFound
         is AppError.Validation -> ModelAppError.UnknownError(domainError.fieldErrors.firstOrNull()?.message)
+        is AppError.PayloadTooLarge -> ModelAppError.UnknownError(domainError.message)
+        is AppError.Conflict -> ModelAppError.UnknownError(domainError.message)
         is AppError.Unknown -> ModelAppError.UnknownError(domainError.message ?: domainError.exception?.message)
         null -> {
             if (message?.contains("no encontrado", ignoreCase = true) == true) {

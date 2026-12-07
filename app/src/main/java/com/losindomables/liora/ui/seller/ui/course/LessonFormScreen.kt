@@ -1,6 +1,7 @@
 package com.losindomables.liora.ui.seller.ui.course
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,21 +30,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.losindomables.liora.R
 import com.losindomables.liora.ui.seller.domain.model.LessonField
 import com.losindomables.liora.ui.seller.domain.model.LessonFormState
+import com.losindomables.liora.ui.seller.ui.components.ConfirmCancelUploadDialog
 import com.losindomables.liora.ui.seller.ui.components.FormTextField
 import com.losindomables.liora.ui.seller.ui.components.MediaPickerField
 import com.losindomables.liora.ui.seller.ui.components.MediaType
 import com.losindomables.liora.ui.seller.ui.components.SellerPillButton
+import com.losindomables.liora.ui.seller.ui.components.SubmitErrorBanner
+import com.losindomables.liora.ui.seller.ui.components.UploadProgressCard
 import com.losindomables.liora.ui.theme.LioraBlack
 import com.losindomables.liora.ui.theme.LioraCoral
 import com.losindomables.liora.ui.theme.LioraRose
@@ -51,19 +56,32 @@ import com.losindomables.liora.ui.theme.LioraTheme
 
 @Composable
 fun LessonFormRoute(
-    courseId: Int,
+    courseId: Long,
     onNavigateBack: () -> Unit,
-    viewModel: LessonFormViewModel = viewModel()
+    viewModel: LessonFormViewModel
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val readyMessage = stringResource(R.string.seller_lesson_ready_message)
+    val savedMessage = stringResource(R.string.seller_lesson_saved_message)
+    var showExitDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.isReady) {
-        if (state.isReady) {
-            snackbarHostState.showSnackbar(readyMessage)
-            viewModel.onReadyHandled()
+    LaunchedEffect(state.isSaved) {
+        if (state.isSaved) {
+            snackbarHostState.showSnackbar(savedMessage)
+            viewModel.onSavedHandled()
         }
+    }
+
+    BackHandler(enabled = state.isSubmitting) { showExitDialog = true }
+    if (showExitDialog) {
+        ConfirmCancelUploadDialog(
+            onConfirm = {
+                showExitDialog = false
+                viewModel.onCancelSubmit()
+                onNavigateBack()
+            },
+            onDismiss = { showExitDialog = false }
+        )
     }
 
     LessonFormScreen(
@@ -74,20 +92,24 @@ fun LessonFormRoute(
         onOrderChange = viewModel::onOrderChange,
         onVideoPicked = viewModel::onVideoPicked,
         onSubmit = viewModel::onSubmit,
-        onNavigateBack = onNavigateBack
+        onCancelSubmit = viewModel::onCancelSubmit,
+        onNavigateBack = {
+            if (state.isSubmitting) showExitDialog = true else onNavigateBack()
+        }
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LessonFormScreen(
-    courseId: Int,
+    courseId: Long,
     state: LessonFormState,
     onTitleChange: (String) -> Unit,
     onOrderChange: (String) -> Unit,
     onVideoPicked: (Uri?) -> Unit,
     onSubmit: () -> Unit,
     onNavigateBack: () -> Unit,
+    onCancelSubmit: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     Scaffold(
@@ -144,6 +166,8 @@ fun LessonFormScreen(
                 uri = state.videoUri,
                 mediaType = MediaType.VIDEO,
                 error = state.errors[LessonField.VIDEO],
+                serverError = state.serverErrors[LessonField.VIDEO],
+                enabled = !state.isSubmitting,
                 onPicked = onVideoPicked
             )
 
@@ -152,7 +176,9 @@ fun LessonFormScreen(
                 onValueChange = onTitleChange,
                 label = "Título de la lección",
                 placeholder = "Ej. Lección 01 - Toma de medidas",
-                error = state.errors[LessonField.TITLE]
+                error = state.errors[LessonField.TITLE],
+                serverError = state.serverErrors[LessonField.TITLE],
+                enabled = !state.isSubmitting
             )
 
             FormTextField(
@@ -161,14 +187,22 @@ fun LessonFormScreen(
                 label = "Orden (opcional)",
                 placeholder = "1",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                error = state.errors[LessonField.ORDER]
+                error = state.errors[LessonField.ORDER],
+                serverError = state.serverErrors[LessonField.ORDER],
+                enabled = !state.isSubmitting
             )
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            if (state.isSubmitting) {
+                UploadProgressCard(progress = state.uploadProgress, onCancel = onCancelSubmit)
+            }
+            SubmitErrorBanner(error = state.submitError)
+
             SellerPillButton(
                 text = "SUBIR LECCIÓN",
-                onClick = onSubmit
+                onClick = onSubmit,
+                enabled = !state.isSubmitting
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -181,7 +215,7 @@ fun LessonFormScreen(
 private fun LessonFormScreenPreview() {
     LioraTheme {
         LessonFormScreen(
-            courseId = 1,
+            courseId = 1L,
             state = LessonFormState(),
             onTitleChange = {},
             onOrderChange = {},

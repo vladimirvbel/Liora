@@ -110,6 +110,51 @@ class ApiErrorMapperTest {
     }
 
     @Test
+    fun `mapHttpError_con413EnHtml_retornaPayloadTooLarge`() {
+        val response = Response.error<Any>(
+            413,
+            "<html>Request Entity Too Large</html>".toResponseBody("text/html".toMediaTypeOrNull())
+        )
+
+        assertTrue(mapper.mapHttpError(response) is AppError.PayloadTooLarge)
+    }
+
+    @Test
+    fun `mapHttpError_con400FileTooLarge_retornaPayloadTooLargeConMensaje`() {
+        val json = """
+            {
+                "status": 400,
+                "code": "FILE_TOO_LARGE",
+                "message": "El archivo excede el tamaño máximo permitido de 100 MB para videos",
+                "errors": []
+            }
+        """.trimIndent()
+        val response = Response.error<Any>(400, json.toResponseBody("application/json".toMediaTypeOrNull()))
+
+        val result = mapper.mapHttpError(response)
+
+        assertTrue(result is AppError.PayloadTooLarge)
+        assertEquals(
+            "El archivo excede el tamaño máximo permitido de 100 MB para videos",
+            (result as AppError.PayloadTooLarge).message
+        )
+    }
+
+    @Test
+    fun `mapHttpError_con409_retornaConflictConCodigo`() {
+        val json = """
+            { "status": 409, "code": "LESSON_ORDER_CONFLICT", "message": "Ya existe una lección con ese orden", "errors": [] }
+        """.trimIndent()
+        val response = Response.error<Any>(409, json.toResponseBody("application/json".toMediaTypeOrNull()))
+
+        val result = mapper.mapHttpError(response)
+
+        assertTrue(result is AppError.Conflict)
+        assertEquals("LESSON_ORDER_CONFLICT", (result as AppError.Conflict).code)
+        assertEquals("Ya existe una lección con ese orden", result.message)
+    }
+
+    @Test
     fun `mapException_conIOException_retornaNetwork`() {
         val exception = IOException("Timeout")
         val result = mapper.mapException(exception)
