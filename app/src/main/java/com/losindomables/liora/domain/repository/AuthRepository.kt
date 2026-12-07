@@ -18,6 +18,9 @@ interface AuthRepository {
     /** Inicia sesión con las credenciales dadas. */
     suspend fun login(email: String, password: String): AuthResult
 
+    /** Inicia sesión usando un token de Google. */
+    suspend fun googleLogin(idToken: String): AuthResult
+
     /** Cierra la sesión activa. */
     suspend fun logout()
 }

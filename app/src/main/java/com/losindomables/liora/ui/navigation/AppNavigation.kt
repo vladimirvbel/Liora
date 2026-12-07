@@ -199,6 +199,7 @@ fun AppNavigation(
                 onEmailChanged = authViewModel::onEmailChanged,
                 onPasswordChanged = authViewModel::onPasswordChanged,
                 onLoginClick = authViewModel::onLoginSubmitted,
+                onGoogleLoginSuccess = authViewModel::onGoogleLoginSubmitted,
                 onNavigateToRegister = {
                     authViewModel.clearGeneralError()
                     navController.navigate(AuthRoutes.REGISTER)

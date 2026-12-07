@@ -48,16 +48,27 @@ import com.losindomables.liora.ui.components.LioraPrimaryButton
 import com.losindomables.liora.ui.components.LioraTextField
 import com.losindomables.liora.ui.theme.LioraTheme
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
+
 @Composable
 fun LoginScreen(
     uiState: AuthUiState,
     onEmailChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
     onLoginClick: () -> Unit,
+    onGoogleLoginSuccess: (String) -> Unit,
     onNavigateToRegister: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.generalError) {
         uiState.generalError?.let { error ->
@@ -192,13 +203,33 @@ fun LoginScreen(
                         Spacer(modifier = Modifier.height(24.dp))
                         
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            horizontalArrangement = Arrangement.Center,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             OutlinedButton(
-                                onClick = { /* TODO */ },
+                                onClick = {
+                                    coroutineScope.launch {
+                                        val googleIdOption = GetGoogleIdOption.Builder()
+                                            .setFilterByAuthorizedAccounts(false)
+                                            .setServerClientId("TU_WEB_CLIENT_ID.apps.googleusercontent.com")
+                                            .build()
+
+                                        val request = GetCredentialRequest.Builder()
+                                            .addCredentialOption(googleIdOption)
+                                            .build()
+
+                                        try {
+                                            val result = CredentialManager.create(context).getCredential(context, request)
+                                            val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+                                            onGoogleLoginSuccess(googleIdTokenCredential.idToken)
+                                        } catch (e: Exception) {
+                                            e.printStackTrace()
+                                            // TODO: Mostrar algún error si falla
+                                        }
+                                    }
+                                },
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .height(50.dp)
                                     .shadow(
                                         elevation = 4.dp,
@@ -216,37 +247,10 @@ fun LoginScreen(
                                     Icon(
                                         painter = painterResource(id = R.drawable.icon_google),
                                         contentDescription = "Google",
-                                        tint = Color.Unspecified // <--- Esto hace que c
+                                        tint = Color.Unspecified
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Google", color = if (isDark) Color.White else Color.Black)
-                                }
-                            }
-                            
-                            OutlinedButton(
-                                onClick = { /* TODO */ },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(50.dp)
-                                    .shadow(
-                                        elevation = 4.dp,
-                                        shape = RoundedCornerShape(12.dp),
-                                        clip = false
-                                    ),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (isDark) Color(0xFF333333) else Color(0xFFF7EBEB)
-                                ),
-                                border = null
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.icon_apple),
-                                        contentDescription = "Apple",
-                                        tint = if (isDark) Color.White else Color.Black
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Apple", color = if (isDark) Color.White else Color.Black)
+                                    Text("Continuar con Google", color = if (isDark) Color.White else Color.Black)
                                 }
                             }
                         }
@@ -291,6 +295,7 @@ private fun LoginScreenLightPreview() {
             onEmailChanged = {},
             onPasswordChanged = {},
             onLoginClick = {},
+            onGoogleLoginSuccess = {},
             onNavigateToRegister = {}
         )
     }
@@ -305,6 +310,7 @@ private fun LoginScreenDarkPreview() {
             onEmailChanged = {},
             onPasswordChanged = {},
             onLoginClick = {},
+            onGoogleLoginSuccess = {},
             onNavigateToRegister = {}
         )
     }

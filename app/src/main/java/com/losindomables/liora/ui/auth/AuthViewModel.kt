@@ -70,6 +70,14 @@ class AuthViewModel(
         }
     }
 
+    fun onGoogleLoginSubmitted(idToken: String) {
+        if (_uiState.value.isLoading) return
+
+        performAuth {
+            authRepository.googleLogin(idToken)
+        }
+    }
+
     fun onRegisterSubmitted() {
         if (_uiState.value.isLoading) return // Ignora toques repetidos mientras carga
 
