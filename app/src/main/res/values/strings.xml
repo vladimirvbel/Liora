@@ -10,6 +10,10 @@
     <string name="error_conflict">La operación entra en conflicto con datos existentes.</string>
     <string name="error_unknown">Ocurrió un error inesperado.</string>
     <string name="retry">Reintentar</string>
+    <string name="google_error_no_credential">No encontramos una cuenta de Google disponible. Revisa que tengas una agregada en el dispositivo.</string>
+    <string name="google_error_play_services">Google Play Services no está disponible o está desactualizado.</string>
+    <string name="google_error_invalid_token">Google devolvió una respuesta que no pudimos leer. Inténtalo de nuevo.</string>
+    <string name="google_error_generic">No pudimos iniciar sesión con Google. Inténtalo de nuevo.</string>
     <string name="cancel">Cancelar</string>
     <string name="server_waking_up">El servidor está despertando, esto puede tardar unos segundos…</string>
     <string name="catalog_empty">No hay productos disponibles por ahora.</string>
