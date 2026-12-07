@@ -82,6 +82,7 @@
     <string name="course_forum_student_you">Tú • ahora</string>
 
     <!-- Mis Cursos (#28) -->
+    <string name="public_courses_title">Catálogo de cursos</string>
     <string name="my_courses_title">Mis cursos</string>
     <string name="my_courses_filter_in_progress">En curso</string>
     <string name="my_courses_filter_completed">Completado</string>
