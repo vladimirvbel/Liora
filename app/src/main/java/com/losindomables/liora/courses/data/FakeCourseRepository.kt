@@ -146,6 +146,19 @@ class FakeCourseRepository : CourseRepository {
         }
     }
 
+    override suspend fun getPublishedCourses(page: Int, size: Int): Result<com.losindomables.liora.catalog.domain.PagedResult<Course>> {
+        delay(350)
+        return when (mode) {
+            Mode.NORMAL -> Result.success(
+                com.losindomables.liora.catalog.domain.PagedResult(fakeCourses, 0, fakeCourses.size, fakeCourses.size.toLong(), 1, true)
+            )
+            Mode.EMPTY -> Result.success(
+                com.losindomables.liora.catalog.domain.PagedResult(emptyList(), 0, size, 0L, 0, true)
+            )
+            Mode.ERROR -> Result.failure(Exception("Error de conexión al cargar cursos"))
+        }
+    }
+
     override suspend fun getCourse(courseId: String): Result<Course> {
         delay(350)
         if (mode == Mode.ERROR) {

@@ -144,6 +144,9 @@ class CoursesViewModelTest {
             return coursesResult
         }
 
+        override suspend fun getPublishedCourses(page: Int, size: Int): Result<com.losindomables.liora.catalog.domain.PagedResult<Course>> =
+            Result.failure(UnsupportedOperationException("Not used"))
+
         override suspend fun getCourse(courseId: String): Result<Course> {
             return Result.failure(UnsupportedOperationException("Not used in CoursesViewModelTest"))
         }

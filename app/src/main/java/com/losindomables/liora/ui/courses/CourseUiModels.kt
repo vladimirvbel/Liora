@@ -89,7 +89,7 @@ fun Course.toUi(): CourseUi = CourseUi(
     description = description,
     thumbnailUrl = thumbnailUrl,
     instructorName = instructorName,
-    lessonCount = lessons.size,
+    lessonCount = lessonCount,
     progressPercent = progressPercent.coerceIn(0, 100)
 )
 

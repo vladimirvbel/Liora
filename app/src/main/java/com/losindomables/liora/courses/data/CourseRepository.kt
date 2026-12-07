@@ -1,11 +1,18 @@
 package com.losindomables.liora.courses.data
 
+import com.losindomables.liora.catalog.domain.PagedResult
 import com.losindomables.liora.courses.domain.Course
 
 /**
  * Contrato de acceso a datos de cursos y sus lecciones.
  */
 interface CourseRepository {
+    /** Mis cursos (C-06): los que creó el vendedor o en los que está inscrito el cliente. */
     suspend fun getCourses(): Result<List<Course>>
+
+    /** Catálogo público (C-01): cursos publicados, visibles sin inscripción. */
+    suspend fun getPublishedCourses(page: Int = 0, size: Int = 10): Result<PagedResult<Course>>
+
+    /** Detalle con lecciones y video firmado; requiere token e inscripción (C-02 + L-01 + L-03). */
     suspend fun getCourse(courseId: String): Result<Course>
 }

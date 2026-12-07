@@ -77,47 +77,114 @@ class CourseRepositoryImplTest {
         mockWebServer.shutdown()
     }
 
+    private val courseJson = """
+        {
+            "id": 7, "title": "Curso 1", "description": "Desc", "category": "SEWING_BASICS",
+            "level": "BEGINNER", "price": "350.00", "currency": "MXN",
+            "coverUrl": "http://res.cloudinary.com/x/portada.webp", "sellerId": 4,
+            "sellerName": "Ana Costura", "published": true, "lessonsCount": 3,
+            "totalDurationSeconds": 1800, "materialsCount": 0, "createdAt": "2026-12-01T10:00:00Z"
+        }
+    """
+
     @Test
-    fun `getCourses 200 devuelve cursos con orden correcto`() = runTest(testDispatcher) {
-        val json = """
-            {
-                "content": [
-                    {
-                        "id": "c1",
-                        "title": "Curso 1",
-                        "description": "Desc",
-                        "price": 0.0,
-                        "instructorId": "i1",
-                        "instructorName": "Inst",
-                        "thumbnailUrl": "http://img.com",
-                        "published": true,
-                        "createdAt": "",
-                        "updatedAt": "",
-                        "lessons": [
-                            {"id": "l2", "courseId": "c1", "title": "L2", "videoUrl": "http://vid2", "order": 2},
-                            {"id": "l1", "courseId": "c1", "title": "L1", "videoUrl": "http://vid1", "order": 1}
-                        ]
-                    }
-                ],
-                "page": 0, "size": 10, "totalElements": 1, "totalPages": 1, "last": true
-            }
-        """
-        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(json))
+    fun `getCourses llama a me-cursos y mapea CourseResponse del backend`() = runTest(testDispatcher) {
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setBody("""{"content": [$courseJson], "page": 0, "size": 10, "totalElements": 1, "totalPages": 1, "last": true}""")
+        )
 
         val result = repository.getCourses()
-        assertTrue(result.isSuccess)
 
-        val courses = result.getOrNull()!!
-        assertEquals(1, courses.size)
-        assertEquals("Curso 1", courses[0].title)
-        assertEquals("https://img.com", courses[0].thumbnailUrl)
+        assertEquals("/api/v1/me/cursos", mockWebServer.takeRequest().path)
+        val course = result.getOrNull()!!.single()
+        assertEquals("7", course.id)
+        assertEquals("Curso 1", course.title)
+        assertEquals("https://res.cloudinary.com/x/portada.webp", course.thumbnailUrl)
+        assertEquals("Ana Costura", course.instructorName)
+        assertEquals(3, course.lessonCount)
+    }
 
-        // Verifica el orden
-        val lessons = courses[0].lessons
-        assertEquals(2, lessons.size)
-        assertEquals("l1", lessons[0].id)
-        assertEquals("l2", lessons[1].id)
-        assertEquals("https://vid1", lessons[0].videoUrl)
+    @Test
+    fun `getPublishedCourses llama al catalogo publico v1-cursos con paginacion`() = runTest(testDispatcher) {
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setBody("""{"content": [$courseJson], "page": 1, "size": 5, "totalElements": 6, "totalPages": 2, "last": true}""")
+        )
+
+        val result = repository.getPublishedCourses(page = 1, size = 5)
+
+        assertEquals("/api/v1/cursos?page=1&size=5", mockWebServer.takeRequest().path)
+        val paged = result.getOrNull()!!
+        assertEquals(1, paged.items.size)
+        assertEquals("Curso 1", paged.items[0].title)
+        assertEquals(2, paged.totalPages)
+        assertTrue(paged.last)
+    }
+
+    @Test
+    fun `getPublishedCourses 500 devuelve AppError_Server`() = runTest(testDispatcher) {
+        mockWebServer.enqueue(MockResponse().setResponseCode(500).setBody("{}"))
+
+        val result = repository.getPublishedCourses()
+
+        assertTrue(result.exceptionOrNull() is AppError.Server)
+    }
+
+    @Test
+    fun `getCourse combina detalle, lecciones ordenadas y video firmado`() = runTest(testDispatcher) {
+        mockWebServer.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                val body = when (request.path) {
+                    "/api/v1/cursos/7" ->
+                        """{"id": 7, "title": "Curso 1", "description": "Desc", "coverUrl": null, "sellerName": "Ana", "lessonsCount": 2, "syllabus": []}"""
+                    "/api/v1/cursos/7/lecciones" ->
+                        """[{"id": 12, "courseId": 7, "title": "L2", "orderIndex": 2, "durationSeconds": 90},
+                            {"id": 11, "courseId": 7, "title": "L1", "orderIndex": 1, "durationSeconds": 3725}]"""
+                    "/api/v1/lecciones/11" ->
+                        """{"id": 11, "courseId": 7, "title": "L1", "orderIndex": 1, "durationSeconds": 3725,
+                            "video": {"publicId": "p1", "url": "http://res.cloudinary.com/v1.mp4", "expiresAt": "2026-12-01T10:10:00Z"}}"""
+                    "/api/v1/lecciones/12" ->
+                        """{"id": 12, "courseId": 7, "title": "L2", "orderIndex": 2, "durationSeconds": 90,
+                            "video": {"publicId": "p2", "url": "https://res.cloudinary.com/v2.mp4"}}"""
+                    else -> return MockResponse().setResponseCode(404).setBody("{}")
+                }
+                return MockResponse().setResponseCode(200).setBody(body)
+            }
+        }
+
+        val result = repository.getCourse("7")
+
+        val course = result.getOrNull()!!
+        assertEquals(listOf("11", "12"), course.lessons.map { it.id })
+        assertEquals("https://res.cloudinary.com/v1.mp4", course.lessons[0].videoUrl)
+        assertEquals("1:02:05", course.lessons[0].durationLabel)
+        assertEquals("1:30", course.lessons[1].durationLabel)
+        assertNull(course.thumbnailUrl)
+    }
+
+    @Test
+    fun `getCourse con 403 en lecciones devuelve Forbidden (no inscrito)`() = runTest(testDispatcher) {
+        mockWebServer.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse =
+                if (request.path == "/api/v1/cursos/7") {
+                    MockResponse().setResponseCode(200).setBody("""{"id": 7, "title": "C"}""")
+                } else {
+                    MockResponse().setResponseCode(403).setBody("""{"status": 403, "code": "COURSE_NOT_PURCHASED"}""")
+                }
+        }
+
+        val result = repository.getCourse("7")
+
+        assertEquals(AppError.Forbidden, result.exceptionOrNull())
+    }
+
+    @Test
+    fun `getCourse con id no numerico devuelve NotFound sin llamar a la red`() = runTest(testDispatcher) {
+        val result = repository.getCourse("abc")
+
+        assertTrue(result.exceptionOrNull() is AppError.NotFound)
+        assertEquals(0, mockWebServer.requestCount)
     }
 
     @Test
@@ -166,28 +233,14 @@ class CourseRepositoryImplTest {
     }
 
     @Test
-    fun `getCourse JSON con campos nulos no explota`() = runTest(testDispatcher) {
-        val json = """
-                {
-                    "id": "c1",
-                    "title": "Curso 1",
-                    "description": "Desc",
-                    "price": 0.0,
-                    "instructorId": "i1",
-                    "published": true,
-                    "createdAt": "",
-                    "updatedAt": "",
-                    "lessons": [
-                        {"id": "l1", "title": "L1", "order": 1}
-                    ]
-                }
-        """
-        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(json))
-        val result = repository.getCourse("c1")
-        assertTrue(result.isSuccess)
-        val course = result.getOrNull()!!
+    fun `getCourses con campos nulos no explota`() = runTest(testDispatcher) {
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody("""{"content": [{"id": 1}]}"""))
+
+        val course = repository.getCourses().getOrNull()!!.single()
+
         assertNull(course.thumbnailUrl)
-        assertNull(course.lessons[0].videoUrl)
+        assertEquals("", course.title)
+        assertEquals(0, course.lessonCount)
     }
 }
 
