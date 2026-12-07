@@ -1,7 +1,6 @@
 package com.losindomables.liora.catalog.data
 
 import com.losindomables.liora.data.remote.api.CatalogApiService
-import com.losindomables.liora.data.remote.dto.CourseDto
 import com.losindomables.liora.data.remote.dto.PagedResultDto
 import com.losindomables.liora.data.remote.dto.ProductDto
 import com.losindomables.liora.data.remote.error.ErrorMapper
@@ -125,14 +124,6 @@ private class FakeCatalogApiService : CatalogApiService {
     var getProductsResponse: Response<PagedResultDto<ProductDto>>? = null
     var getProductByIdResponse: Response<ProductDto>? = null
     var exceptionToThrow: Exception? = null
-
-    override suspend fun getPublishedCourses(page: Int?, limit: Int?, search: String?): Response<List<CourseDto>> {
-        throw NotImplementedError()
-    }
-
-    override suspend fun getCourseById(id: String): Response<CourseDto> {
-        throw NotImplementedError()
-    }
 
     override suspend fun getProducts(
         page: Int?,
