@@ -1,6 +1,7 @@
 package com.losindomables.liora.ui.seller.ui.course
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -24,20 +25,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.losindomables.liora.ui.seller.domain.model.CourseField
 import com.losindomables.liora.ui.seller.domain.model.CourseFormState
+import com.losindomables.liora.ui.seller.ui.components.ConfirmCancelUploadDialog
 import com.losindomables.liora.ui.seller.ui.components.FormTextField
 import com.losindomables.liora.ui.seller.ui.components.MediaPickerField
 import com.losindomables.liora.ui.seller.ui.components.MediaType
 import com.losindomables.liora.ui.seller.ui.components.SellerFormTab
 import com.losindomables.liora.ui.seller.ui.components.SellerPillButton
 import com.losindomables.liora.ui.seller.ui.components.SellerSegmentedSwitch
+import com.losindomables.liora.ui.seller.ui.components.SubmitErrorBanner
+import com.losindomables.liora.ui.seller.ui.components.UploadProgressCard
 import com.losindomables.liora.ui.theme.LioraBlack
 import com.losindomables.liora.ui.theme.LioraCoral
 import com.losindomables.liora.ui.theme.LioraTheme
@@ -45,17 +51,30 @@ import com.losindomables.liora.ui.theme.LioraTheme
 @Composable
 fun CourseFormRoute(
     onNavigateBack: () -> Unit,
-    onNavigateToLesson: (courseId: Int) -> Unit,
+    onNavigateToLesson: (courseId: Long) -> Unit,
     onSwitchToProduct: () -> Unit = {},
-    viewModel: CourseFormViewModel = viewModel()
+    viewModel: CourseFormViewModel
 ) {
     val state by viewModel.state.collectAsState()
+    var showExitDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.isReady) {
-        if (state.isReady) {
-            viewModel.onReadyHandled()
-            onNavigateToLesson(1) // courseId temporal hasta conectar #33
+    LaunchedEffect(state.createdCourseId) {
+        state.createdCourseId?.let { id ->
+            viewModel.onCourseCreatedHandled()
+            onNavigateToLesson(id)
         }
+    }
+
+    BackHandler(enabled = state.isSubmitting) { showExitDialog = true }
+    if (showExitDialog) {
+        ConfirmCancelUploadDialog(
+            onConfirm = {
+                showExitDialog = false
+                viewModel.onCancelSubmit()
+                onNavigateBack()
+            },
+            onDismiss = { showExitDialog = false }
+        )
     }
 
     CourseFormScreen(
@@ -65,8 +84,11 @@ fun CourseFormRoute(
         onPriceChange = viewModel::onPriceChange,
         onCoverImagePicked = viewModel::onCoverImagePicked,
         onSubmit = viewModel::onSubmit,
+        onCancelSubmit = viewModel::onCancelSubmit,
         onSwitchToProduct = onSwitchToProduct,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = {
+            if (state.isSubmitting) showExitDialog = true else onNavigateBack()
+        }
     )
 }
 
@@ -80,6 +102,7 @@ fun CourseFormScreen(
     onCoverImagePicked: (Uri?) -> Unit,
     onSubmit: () -> Unit,
     onNavigateBack: () -> Unit,
+    onCancelSubmit: () -> Unit = {},
     onSwitchToProduct: () -> Unit = {}
 ) {
     Scaffold(
@@ -129,6 +152,8 @@ fun CourseFormScreen(
                 uri = state.coverImageUri,
                 mediaType = MediaType.IMAGE,
                 error = state.errors[CourseField.COVER_IMAGE],
+                serverError = state.serverErrors[CourseField.COVER_IMAGE],
+                enabled = !state.isSubmitting,
                 onPicked = onCoverImagePicked
             )
 
@@ -137,7 +162,9 @@ fun CourseFormScreen(
                 onValueChange = onTitleChange,
                 label = "Título del curso",
                 placeholder = "Ej. Curso de costura: patrones básicos",
-                error = state.errors[CourseField.TITLE]
+                error = state.errors[CourseField.TITLE],
+                serverError = state.serverErrors[CourseField.TITLE],
+                enabled = !state.isSubmitting
             )
 
             FormTextField(
@@ -147,7 +174,9 @@ fun CourseFormScreen(
                 placeholder = "Aprende desde cero a tomar medidas y trazar patrones",
                 singleLine = false,
                 minLines = 3,
-                error = state.errors[CourseField.DESCRIPTION]
+                error = state.errors[CourseField.DESCRIPTION],
+                serverError = state.serverErrors[CourseField.DESCRIPTION],
+                enabled = !state.isSubmitting
             )
 
             FormTextField(
@@ -156,14 +185,22 @@ fun CourseFormScreen(
                 label = "Precio ($)",
                 placeholder = "350.00",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                error = state.errors[CourseField.PRICE]
+                error = state.errors[CourseField.PRICE],
+                serverError = state.serverErrors[CourseField.PRICE],
+                enabled = !state.isSubmitting
             )
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            if (state.isSubmitting) {
+                UploadProgressCard(progress = state.uploadProgress, onCancel = onCancelSubmit)
+            }
+            SubmitErrorBanner(error = state.submitError)
+
             SellerPillButton(
                 text = "SUBIR CURSO Y AGREGAR LECCIÓN",
-                onClick = onSubmit
+                onClick = onSubmit,
+                enabled = !state.isSubmitting
             )
 
             Spacer(modifier = Modifier.height(24.dp))

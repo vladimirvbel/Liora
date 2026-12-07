@@ -36,7 +36,11 @@ import com.losindomables.liora.ui.catalog.ProductDetailViewModel
 import com.losindomables.liora.ui.courses.LessonPlayerScreen
 import com.losindomables.liora.ui.courses.LessonPlayerViewModel
 import com.losindomables.liora.ui.home.CustomerHomeScreen
+import com.losindomables.liora.seller.data.SellerRepository
+import com.losindomables.liora.ui.seller.ui.course.CourseFormViewModel
+import com.losindomables.liora.ui.seller.ui.course.LessonFormViewModel
 import com.losindomables.liora.ui.seller.ui.dashboard.SellerDashboardScreen
+import com.losindomables.liora.ui.seller.ui.product.ProductFormViewModel
 import com.losindomables.liora.ui.splash.SplashScreen
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -66,7 +70,7 @@ object AppRoutes {
 
     fun productDetail(productId: Long) = "product/$productId"
     fun coursePlayer(courseId: String) = "courses/$courseId"
-    fun sellerNewLesson(courseId: Int) = "seller_new_lesson/$courseId"
+    fun sellerNewLesson(courseId: Long) = "seller_new_lesson/$courseId"
 }
 
 /** Único lugar donde se decide el destino por rol. Sin `else`: si agregan un rol, no compila hasta mapearlo. */
@@ -112,6 +116,7 @@ fun AppNavigation(
     authRepository: AuthRepository,
     productRepository: ProductRepository,
     courseRepository: CourseRepository,
+    sellerRepository: SellerRepository,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     onAuthSuccess: () -> Unit = {},
@@ -290,6 +295,7 @@ fun AppNavigation(
         composable(AppRoutes.SELLER_NEW_PRODUCT) {
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
                 com.losindomables.liora.ui.seller.ui.product.ProductFormRoute(
+                    viewModel = viewModel(factory = ProductFormViewModel.Factory(sellerRepository)),
                     onNavigateBack = { navController.popBackStack() },
                     onSwitchToCourse = {
                         navController.navigate(AppRoutes.SELLER_NEW_COURSE) {
@@ -304,6 +310,7 @@ fun AppNavigation(
         composable(AppRoutes.SELLER_NEW_COURSE) {
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
                 com.losindomables.liora.ui.seller.ui.course.CourseFormRoute(
+                    viewModel = viewModel(factory = CourseFormViewModel.Factory(sellerRepository)),
                     onNavigateBack = { navController.popBackStack() },
                     onSwitchToProduct = {
                         navController.navigate(AppRoutes.SELLER_NEW_PRODUCT) {
@@ -320,12 +327,16 @@ fun AppNavigation(
 
         composable(
             route = AppRoutes.SELLER_NEW_LESSON,
-            arguments = listOf(navArgument("courseId") { type = NavType.IntType })
+            arguments = listOf(navArgument("courseId") { type = NavType.LongType })
         ) { backStackEntry ->
-            val courseId = backStackEntry.arguments?.getInt("courseId") ?: 0
+            val courseId = backStackEntry.arguments?.getLong("courseId") ?: 0L
             RoleGuard(setOf(Role.VENDEDOR, Role.ADMIN), currentRole, onDenied) {
                 com.losindomables.liora.ui.seller.ui.course.LessonFormRoute(
                     courseId = courseId,
+                    viewModel = viewModel(
+                        key = "lesson_form_$courseId",
+                        factory = LessonFormViewModel.Factory(courseId, sellerRepository)
+                    ),
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

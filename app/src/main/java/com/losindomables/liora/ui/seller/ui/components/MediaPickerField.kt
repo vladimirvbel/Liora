@@ -56,6 +56,8 @@ fun MediaPickerField(
     error: FieldError?,
     onPicked: (Uri?) -> Unit,
     modifier: Modifier = Modifier,
+    serverError: String? = null,
+    enabled: Boolean = true,
     pickerPrompt: String = if (mediaType == MediaType.IMAGE) "Sube imagen" else "Sube video"
 ) {
     val isImage = mediaType == MediaType.IMAGE
@@ -73,7 +75,8 @@ fun MediaPickerField(
         }
     }
 
-    val dashBorderColor = if (error != null) {
+    val hasError = error != null || serverError != null
+    val dashBorderColor = if (hasError) {
         MaterialTheme.colorScheme.error
     } else {
         Color(0xFF9C8F8F)
@@ -108,7 +111,7 @@ fun MediaPickerField(
                             cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx())
                         )
                     }
-                    .clickable {
+                    .clickable(enabled = enabled) {
                         launcher.launch(PickVisualMediaRequest(visualMediaType))
                     }
                     .padding(12.dp),
@@ -178,16 +181,16 @@ fun MediaPickerField(
                         )
                     }
 
-                    TextButton(onClick = { onPicked(null) }) {
+                    TextButton(onClick = { onPicked(null) }, enabled = enabled) {
                         Text("Quitar")
                     }
                 }
             }
         }
 
-        if (error != null) {
+        if (hasError) {
             Text(
-                text = error.toErrorMessage(),
+                text = serverError ?: error?.toErrorMessage().orEmpty(),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 6.dp, start = 12.dp)

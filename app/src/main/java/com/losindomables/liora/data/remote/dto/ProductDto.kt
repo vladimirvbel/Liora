@@ -65,7 +65,7 @@ fun ProductDto.toDomain(): Product {
         ?.map { it.trim() }
         ?.filter { it.isNotEmpty() }
         ?.takeIf { it.isNotEmpty() }
-        ?: size?.trim()?.takeIf { it.isNotEmpty() }?.let { listOf(it) }
+        ?: size?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.takeIf { it.isNotEmpty() }
         ?: emptyList()
 
     val mappedImagesFromList = images?.mapNotNull { imgDto ->

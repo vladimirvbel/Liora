@@ -12,6 +12,10 @@ sealed class AppError : Exception() {
     data class Validation(val fieldErrors: List<FieldErrorDto>) : AppError()
     data class Network(val exception: Throwable? = null) : AppError()
     data class Server(val code: Int) : AppError()
+    /** 413 o `FILE_TOO_LARGE`: el archivo excede el límite permitido. */
+    data class PayloadTooLarge(override val message: String? = null) : AppError()
+    /** 409: conflicto con el estado actual (p. ej. `LESSON_ORDER_CONFLICT`). */
+    data class Conflict(val code: String? = null, override val message: String? = null) : AppError()
     data class Unknown(override val message: String? = null, val exception: Throwable? = null) : AppError()
 }
 

@@ -70,13 +70,26 @@ class FormValidatorsTest {
     }
 
     @Test
-    fun `validateOptionalOrder allows blank and validates non-negative integers`() {
+    fun `validateOptionalOrder allows blank and validates positive integers`() {
         assertNull(FormValidators.validateOptionalOrder(""))
         assertNull(FormValidators.validateOptionalOrder("   "))
         assertNull(FormValidators.validateOptionalOrder("1"))
         assertEquals(FieldError.NOT_NUMERIC, FormValidators.validateOptionalOrder("abc"))
         assertEquals(FieldError.NOT_INTEGER, FormValidators.validateOptionalOrder("1.5"))
         assertEquals(FieldError.NEGATIVE_VALUE, FormValidators.validateOptionalOrder("-1"))
+        // El backend exige orderIndex >= 1.
+        assertEquals(FieldError.MUST_BE_POSITIVE, FormValidators.validateOptionalOrder("0"))
+    }
+
+    @Test
+    fun `sizes are joined with commas and limited to 20 characters`() {
+        assertNull(FormValidators.joinSizes(emptySet()))
+        assertEquals("S,M", FormValidators.joinSizes(linkedSetOf("S", "M")))
+        assertNull(FormValidators.validateSizes(linkedSetOf("XS", "S", "M", "L", "XL")))
+        assertEquals(
+            FieldError.SIZES_TOO_LONG,
+            FormValidators.validateSizes(linkedSetOf("XS", "S", "M", "L", "XL", "Ajustable"))
+        )
     }
 
     @Test
