@@ -126,6 +126,11 @@ class MockSessionManager : SessionManager {
     @Volatile var clearCalls = 0
     override val token = MutableStateFlow<String?>(null)
     override val role = MutableStateFlow<String?>(null)
+    override val isDarkMode = MutableStateFlow<Boolean?>(null)
+
+    override suspend fun setDarkMode(isDark: Boolean) {
+        isDarkMode.value = isDark
+    }
 
     override suspend fun saveSession(token: String, role: String) {
         savedToken = token
