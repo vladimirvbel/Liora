@@ -192,13 +192,13 @@ fun LoginScreen(
                         Spacer(modifier = Modifier.height(24.dp))
                         
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            horizontalArrangement = Arrangement.Center,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             OutlinedButton(
                                 onClick = { /* TODO */ },
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .height(50.dp)
                                     .shadow(
                                         elevation = 4.dp,
@@ -216,37 +216,10 @@ fun LoginScreen(
                                     Icon(
                                         painter = painterResource(id = R.drawable.icon_google),
                                         contentDescription = "Google",
-                                        tint = Color.Unspecified // <--- Esto hace que c
+                                        tint = Color.Unspecified
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Google", color = if (isDark) Color.White else Color.Black)
-                                }
-                            }
-                            
-                            OutlinedButton(
-                                onClick = { /* TODO */ },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(50.dp)
-                                    .shadow(
-                                        elevation = 4.dp,
-                                        shape = RoundedCornerShape(12.dp),
-                                        clip = false
-                                    ),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (isDark) Color(0xFF333333) else Color(0xFFF7EBEB)
-                                ),
-                                border = null
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.icon_apple),
-                                        contentDescription = "Apple",
-                                        tint = if (isDark) Color.White else Color.Black
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Apple", color = if (isDark) Color.White else Color.Black)
+                                    Text("Continuar con Google", color = if (isDark) Color.White else Color.Black)
                                 }
                             }
                         }
