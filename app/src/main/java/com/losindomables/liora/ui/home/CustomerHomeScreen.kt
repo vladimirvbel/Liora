@@ -22,7 +22,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.losindomables.liora.R
 import com.losindomables.liora.catalog.data.ProductRepository
+import com.losindomables.liora.cart.data.CartRepository
 import com.losindomables.liora.courses.data.CourseRepository
+import com.losindomables.liora.ui.cart.AddToCartViewModel
 import com.losindomables.liora.ui.catalog.CatalogScreen
 import com.losindomables.liora.ui.catalog.CatalogViewModel
 import com.losindomables.liora.ui.components.BottomNavItem
@@ -37,11 +39,14 @@ import com.losindomables.liora.ui.navigation.CatalogViewModelFactory
 
 @Composable
 fun CustomerHomeScreen(
+    startTab: String = AppRoutes.CUSTOMER_START,
     productRepository: ProductRepository,
     courseRepository: CourseRepository,
+    cartRepository: CartRepository,
     onLogoutClick: () -> Unit,
     onNavigateToProduct: (Long) -> Unit,
-    onNavigateToCourse: (String) -> Unit
+    onNavigateToCourse: (String) -> Unit,
+    onNavigateToCart: () -> Unit
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -76,7 +81,7 @@ fun CustomerHomeScreen(
     ) { paddingValues ->
         NavHost(
             navController = navController,
-            startDestination = AppRoutes.CUSTOMER_START, // Comienza en el Inicio real
+            startDestination = startTab,
             modifier = Modifier.padding(paddingValues)
         ) {
             // Main Tabs
@@ -98,7 +103,12 @@ fun CustomerHomeScreen(
                 )
                 PublicCoursesScreen(
                     viewModel = publicCoursesViewModel,
+                    addToCartViewModel = viewModel(
+                        key = "courses_add_to_cart",
+                        factory = AddToCartViewModel.Factory(cartRepository)
+                    ),
                     onCourseClick = onNavigateToCourse,
+                    onNavigateToCart = onNavigateToCart,
                     onNavigateToMyCourses = {
                         navController.navigate(AppRoutes.MY_COURSES)
                     }

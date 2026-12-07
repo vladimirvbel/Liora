@@ -3,6 +3,7 @@ package com.losindomables.liora.data.repository
 import com.losindomables.liora.data.local.SessionManager
 import com.losindomables.liora.data.remote.AuthApi
 import com.losindomables.liora.data.remote.dto.AuthResponse
+import com.losindomables.liora.data.remote.dto.GoogleAuthRequest
 import com.losindomables.liora.data.remote.dto.LoginRequest
 import com.losindomables.liora.data.remote.dto.RegisterRequest
 import com.losindomables.liora.data.remote.error.ErrorMapper
@@ -109,6 +110,11 @@ class MockAuthApi : AuthApi {
     }
 
     override suspend fun login(request: LoginRequest): Response<AuthResponse> {
+        exceptionToThrow?.let { throw it }
+        return loginResponse ?: Response.success(AuthResponse("mock", "USER"))
+    }
+
+    override suspend fun googleLogin(request: GoogleAuthRequest): Response<AuthResponse> {
         exceptionToThrow?.let { throw it }
         return loginResponse ?: Response.success(AuthResponse("mock", "USER"))
     }

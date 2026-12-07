@@ -79,3 +79,10 @@ data class LessonVideoDto(
     @SerializedName("url") val url: String? = null,
     @SerializedName("expiresAt") val expiresAt: String? = null
 )
+
+/** `GET /cursos/{id}/acceso`: si el cliente ya tiene el curso y si puede comprarlo. */
+data class CourseAccessDto(
+    @SerializedName("enrolled") val enrolled: Boolean? = null,
+    @SerializedName("purchasable") val purchasable: Boolean? = null,
+    @SerializedName("free") val free: Boolean? = null
+)

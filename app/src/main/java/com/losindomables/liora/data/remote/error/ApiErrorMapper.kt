@@ -37,7 +37,10 @@ class ApiErrorMapper(
                 } else if (apiError != null && apiError.errors.isNotEmpty()) {
                     AppError.Validation(apiError.errors)
                 } else {
-                    AppError.Unknown(message = apiError?.message ?: apiError?.error ?: "Solicitud inválida")
+                    AppError.Unknown(
+                        message = apiError?.message ?: apiError?.error ?: "Solicitud inválida",
+                        code = apiError?.code
+                    )
                 }
             }
             401 -> AppError.Unauthorized(code = apiError?.code)

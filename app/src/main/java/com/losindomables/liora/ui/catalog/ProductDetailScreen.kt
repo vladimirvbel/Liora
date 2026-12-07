@@ -11,12 +11,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -24,29 +26,51 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.losindomables.liora.R
 import com.losindomables.liora.catalog.domain.Product
 import com.losindomables.liora.catalog.domain.formattedPrice
+import com.losindomables.liora.ui.cart.AddToCartViewModel
 import com.losindomables.liora.ui.common.UiState
 import com.losindomables.liora.ui.common.components.ErrorView
 import com.losindomables.liora.ui.common.components.LoadingView
 import com.losindomables.liora.ui.components.LioraProductImage
 import com.losindomables.liora.ui.components.ZoomableImageDialog
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductDetailScreen(
     viewModel: ProductDetailViewModel,
-    onBack: () -> Unit
+    addToCartViewModel: AddToCartViewModel,
+    onBack: () -> Unit,
+    onGoToCart: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isServerWakingUp by viewModel.isServerWakingUp.collectAsStateWithLifecycle()
+    val isAdding by addToCartViewModel.isAdding.collectAsStateWithLifecycle()
+    val addEvent by addToCartViewModel.event.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var selectedSize by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(addEvent?.id) {
+        val event = addEvent ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = context.getString(event.textRes),
+            actionLabel = if (event.success) context.getString(R.string.cart_open) else null,
+            duration = SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed) onGoToCart()
+        addToCartViewModel.onEventShown()
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
-                        text = "Detalle de Producto", 
-                        fontWeight = FontWeight.Medium 
-                    ) 
+                        text = "Detalle de Producto",
+                        fontWeight = FontWeight.Medium
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -56,32 +80,85 @@ fun ProductDetailScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(onClick = onGoToCart) {
+                        Icon(
+                            imageVector = Icons.Default.ShoppingCart,
+                            contentDescription = stringResource(R.string.cart_open)
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                     navigationIconContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
+        },
+        bottomBar = {
+            val product = (uiState as? UiState.Success)?.data
+            if (product != null) {
+                val needsSize = product.sizes.isNotEmpty()
+                Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
+                    Button(
+                        onClick = {
+                            // Sin talla el backend responde 400 INVALID_CART_ITEM; avisamos antes.
+                            if (needsSize && selectedSize == null) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.cart_select_size_first)
+                                    )
+                                }
+                            } else {
+                                addToCartViewModel.addProduct(product.id, selectedSize)
+                            }
+                        },
+                        enabled = product.stock > 0 && !isAdding,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .height(52.dp)
+                    ) {
+                        if (isAdding) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.cart_add_to_cart),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
         }
     ) { paddingValues ->
         ProductDetailScreenContent(
             uiState = uiState,
             isServerWakingUp = isServerWakingUp,
+            selectedSize = selectedSize,
+            onSizeSelected = { selectedSize = it },
             onRetry = viewModel::retry,
             modifier = Modifier.padding(paddingValues)
         )
     }
 }
 
+/** Sin talla el backend responde 400 INVALID_CART_ITEM; avisamos antes de pedir. */
 @Composable
 fun ProductDetailScreenContent(
     modifier: Modifier = Modifier,
     uiState: UiState<Product>,
     isServerWakingUp: Boolean = false,
+    selectedSize: String? = null,
+    onSizeSelected: (String?) -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
     var selectedImageForZoom by remember { mutableStateOf<String?>(null) }
-    var selectedSize by remember { mutableStateOf<String?>(null) }
 
     if (selectedImageForZoom != null) {
         ZoomableImageDialog(
@@ -212,7 +289,7 @@ fun ProductDetailScreenContent(
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                                     shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.clickable {
-                                        selectedSize = if (isSelected) null else size
+                                        onSizeSelected(if (isSelected) null else size)
                                     }
                                 ) {
                                     Text(
