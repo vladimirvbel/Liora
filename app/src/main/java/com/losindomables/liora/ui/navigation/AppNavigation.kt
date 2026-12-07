@@ -29,6 +29,8 @@ import com.losindomables.liora.ui.cart.CartViewModel
 import com.losindomables.liora.ui.cart.CheckoutScreen
 import com.losindomables.liora.ui.cart.CheckoutViewModel
 import com.losindomables.liora.domain.model.AuthSession
+import com.losindomables.liora.data.local.SessionManager
+import com.losindomables.liora.ui.settings.SettingsViewModel
 import com.losindomables.liora.domain.model.Role
 import com.losindomables.liora.domain.repository.AuthRepository
 import com.losindomables.liora.ui.admin.AdminDashboardScreen
@@ -69,6 +71,7 @@ object AppRoutes {
     const val COURSE_PLAYER = "courses/{courseId}"
     const val ORDERS = "orders"
     const val PROFILE = "profile"
+    const val SETTINGS = "settings"
     const val CART = "cart"
     const val CHECKOUT = "checkout"
 
@@ -121,6 +124,7 @@ class ProductDetailViewModelFactory(
 
 @Composable
 fun AppNavigation(
+    sessionManager: SessionManager,
     authRepository: AuthRepository,
     productRepository: ProductRepository,
     courseRepository: CourseRepository,
@@ -247,6 +251,7 @@ fun AppNavigation(
             RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
                 CustomerHomeScreen(
                     startTab = tab,
+                    sessionManager = sessionManager,
                     productRepository = productRepository,
                     courseRepository = courseRepository,
                     cartRepository = cartRepository,
