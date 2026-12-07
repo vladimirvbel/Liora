@@ -7,6 +7,7 @@ import com.losindomables.liora.data.remote.dto.CourseDetailDto
 import com.losindomables.liora.data.remote.dto.CourseDto
 import com.losindomables.liora.data.remote.dto.LessonDto
 import com.losindomables.liora.data.remote.dto.LessonSummaryDto
+import java.math.BigDecimal
 import java.util.Locale
 
 /** Convierte los DTOs del backend (`CourseResponse`, `LessonResponse`...) al dominio. */
@@ -21,7 +22,9 @@ class CourseMapper {
         instructorName = dto.sellerName ?: DEFAULT_INSTRUCTOR,
         level = CourseLevel.fromApi(dto.level),
         lessons = emptyList(),
-        lessonCount = (dto.lessonsCount ?: 0L).toInt()
+        lessonCount = (dto.lessonsCount ?: 0L).toInt(),
+        price = money(dto.price),
+        currency = dto.currency ?: DEFAULT_CURRENCY
     )
 
     /** Detalle (C-02) combinado con las lecciones del curso (L-01), ya ordenadas. */
@@ -36,7 +39,9 @@ class CourseMapper {
             instructorName = dto.sellerName ?: DEFAULT_INSTRUCTOR,
             level = CourseLevel.fromApi(dto.level),
             lessons = mapped,
-            lessonCount = mapped.size
+            lessonCount = mapped.size,
+            price = money(dto.price),
+            currency = dto.currency ?: DEFAULT_CURRENCY
         )
     }
 
@@ -74,7 +79,11 @@ class CourseMapper {
     private fun ensureHttps(url: String): String =
         if (url.startsWith("http://")) url.replaceFirst("http://", "https://") else url
 
+    /** El backend manda el dinero como texto ("499.00"). */
+    private fun money(value: String?): BigDecimal = value?.trim()?.toBigDecimalOrNull() ?: BigDecimal.ZERO
+
     private companion object {
         const val DEFAULT_INSTRUCTOR = "Instructor"
+        const val DEFAULT_CURRENCY = "MXN"
     }
 }

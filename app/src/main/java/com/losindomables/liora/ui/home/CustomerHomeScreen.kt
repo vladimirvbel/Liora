@@ -259,6 +259,7 @@ fun CustomerHomeScreen(
 
                 composable(AppRoutes.PROFILE) {
                     ProfileScreen(
+                        onNavigateBack = { navController.popBackStack() },
                         onNavigateToSettings = { navController.navigate(AppRoutes.SETTINGS) },
                         onLogoutClick = onLogoutClick
                     )

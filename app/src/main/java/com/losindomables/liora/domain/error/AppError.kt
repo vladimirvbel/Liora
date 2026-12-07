@@ -16,7 +16,7 @@ sealed class AppError : Exception() {
     data class PayloadTooLarge(override val message: String? = null) : AppError()
     /** 409: conflicto con el estado actual (p. ej. `LESSON_ORDER_CONFLICT`). */
     data class Conflict(val code: String? = null, override val message: String? = null) : AppError()
-    data class Unknown(override val message: String? = null, val exception: Throwable? = null) : AppError()
+    data class Unknown(override val message: String? = null, val exception: Throwable? = null, val code: String? = null) : AppError()
 }
 
 /**

@@ -160,8 +160,8 @@ fun SettingsScreen(
             }
         }
     }
-}   }
 }
+
 
 @Composable
 fun SettingsItem(icon: ImageVector, title: String) {
