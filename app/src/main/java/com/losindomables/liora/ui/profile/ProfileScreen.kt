@@ -13,6 +13,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,13 +30,21 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
+import androidx.compose.ui.text.style.TextAlign
+import com.losindomables.liora.ui.theme.LioraBlack
+import com.losindomables.liora.ui.theme.LioraCoral
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
+    onNavigateBack: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val bgColor = if (isDark) LioraBlack else LioraCoral
+    val cardColor = if (isDark) Color(0xFF333333) else Color.White
+
     var profileImageUri by remember { mutableStateOf<Uri?>(null) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -41,11 +54,24 @@ fun ProfileScreen(
     }
 
     Scaffold(
+        containerColor = bgColor,
         topBar = {
             TopAppBar(
-                title = { Text("Mi Perfil", fontWeight = FontWeight.Bold) },
+                title = { 
+                    Text("Mi perfil", fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) 
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onNavigateToSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = bgColor
                 )
             )
         }
@@ -57,84 +83,103 @@ fun ProfileScreen(
                 .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Foto de Perfil
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .clip(CircleShape)
-                    .background(Color.LightGray)
-                    .clickable { galleryLauncher.launch("image/*") },
-                contentAlignment = Alignment.Center
+            // Tarjeta Superior (Foto y Correo)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = cardColor
             ) {
-                if (profileImageUri != null) {
-                    Image(
-                        painter = rememberAsyncImagePainter(profileImageUri),
-                        contentDescription = "Foto de perfil",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(120.dp)
+                            .clip(CircleShape)
+                            .background(Color.LightGray)
+                            .clickable { galleryLauncher.launch("image/*") },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (profileImageUri != null) {
+                            Image(
+                                painter = rememberAsyncImagePainter(profileImageUri),
+                                contentDescription = "Foto de perfil",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            // Placeholder
+                            Icon(
+                                imageVector = Icons.Default.CameraAlt,
+                                contentDescription = "Subir foto",
+                                tint = Color.White,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "Vanesa G. Honorato",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.CameraAlt,
-                        contentDescription = "Subir foto",
-                        tint = Color.White,
-                        modifier = Modifier.size(40.dp)
+                    Text(
+                        text = "vangod.123@gmail.com",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.Gray
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Usuario Liora",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "usuario@liora.com",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Opciones del Perfil
             ProfileOptionItem(
-                icon = Icons.Default.Edit,
-                title = "Editar Datos Personales",
-                onClick = { /* TODO: Navegar a edición de datos */ }
+                icon = Icons.Default.AccountCircle,
+                title = "Datos personales",
+                cardColor = cardColor,
+                onClick = { /* TODO */ }
+            )
+            
+            ProfileOptionItem(
+                icon = Icons.AutoMirrored.Filled.MenuBook,
+                title = "Mis cursos",
+                cardColor = cardColor,
+                onClick = { /* TODO */ }
             )
 
             ProfileOptionItem(
-                icon = Icons.Default.Settings,
-                title = "Ajustes",
-                onClick = onNavigateToSettings
+                icon = Icons.Default.Notifications,
+                title = "Notificaciones",
+                cardColor = cardColor,
+                onClick = { /* TODO */ }
+            )
+            
+            ProfileOptionItem(
+                icon = Icons.AutoMirrored.Filled.HelpOutline,
+                title = "Ayuda",
+                cardColor = cardColor,
+                onClick = { /* TODO */ }
             )
 
             Spacer(modifier = Modifier.weight(1f))
-
-            Button(
-                onClick = onLogoutClick,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("Cerrar Sesión", color = Color.White)
-            }
         }
     }
 }
 
 @Composable
-fun ProfileOptionItem(icon: ImageVector, title: String, onClick: () -> Unit) {
+fun ProfileOptionItem(icon: ImageVector, title: String, cardColor: Color, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .clickable { onClick() },
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        color = cardColor,
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(
@@ -144,12 +189,13 @@ fun ProfileOptionItem(icon: ImageVector, title: String, onClick: () -> Unit) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.width(16.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             Icon(

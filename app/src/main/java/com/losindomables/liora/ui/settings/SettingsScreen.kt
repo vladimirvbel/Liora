@@ -3,6 +3,18 @@ package com.losindomables.liora.ui.settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,82 +51,130 @@ fun SettingsScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = "Preferencias",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 16.dp)
+                text = "APARIENCIA Y TEMA",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.Gray,
+                modifier = Modifier.padding(vertical = 16.dp)
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                color = if (isDarkMode == true) Color(0xFF333333) else Color.White
             ) {
-                Text(text = "Notificaciones Push", style = MaterialTheme.typography.bodyLarge)
-                Switch(
-                    checked = notificationsEnabled,
-                    onCheckedChange = { notificationsEnabled = it }
-                )
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(text = "Modo Oscuro", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                        Switch(
+                            checked = isDarkMode ?: false,
+                            onCheckedChange = { viewModel.setDarkMode(it) }
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .clickable { /* TODO */ },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Language, contentDescription = null)
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Idioma de la app", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                            Text("Contenido de tutoriales y patrones", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                        }
+                        Text("Español", style = MaterialTheme.typography.bodyMedium)
+                        Icon(androidx.compose.material.icons.Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
+                    }
+                }
             }
-
-            HorizontalDivider()
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(text = "Modo Oscuro", style = MaterialTheme.typography.bodyLarge)
-                Switch(
-                    checked = isDarkMode ?: false,
-                    onCheckedChange = { viewModel.setDarkMode(it) }
-                )
-            }
-
-            HorizontalDivider()
-
-            Spacer(modifier = Modifier.height(32.dp))
 
             Text(
-                text = "Información",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 16.dp)
+                text = "MI APRENDIZAJE Y CUENTA",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.Gray,
+                modifier = Modifier.padding(top = 24.dp, bottom = 16.dp)
             )
 
-            TextButton(
-                onClick = { /* TODO */ },
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 0.dp)
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                color = if (isDarkMode == true) Color(0xFF333333) else Color.White
             ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "Términos y Condiciones", style = MaterialTheme.typography.bodyLarge)
+                Column {
+                    SettingsItem(icon = Icons.Default.Straighten, title = "Guía de tallas")
                 }
             }
 
-            TextButton(
-                onClick = { /* TODO */ },
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 0.dp)
+            Text(
+                text = "SOPORTE Y LEGAL",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.Gray,
+                modifier = Modifier.padding(top = 24.dp, bottom = 16.dp)
+            )
+
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                color = if (isDarkMode == true) Color(0xFF333333) else Color.White
             ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "Política de Privacidad", style = MaterialTheme.typography.bodyLarge)
+                Column {
+                    SettingsItem(icon = Icons.AutoMirrored.Filled.HelpOutline, title = "Centro de ayuda")
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsItem(icon = Icons.Default.ChatBubbleOutline, title = "Contacto")
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsItem(icon = Icons.Default.Policy, title = "Aviso de privacidad")
                 }
             }
+            
+            Text(
+                text = "PREFERENCIAS",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.Gray,
+                modifier = Modifier.padding(top = 24.dp, bottom = 16.dp)
+            )
 
-            TextButton(
-                onClick = { /* TODO */ },
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 0.dp)
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                color = if (isDarkMode == true) Color(0xFF333333) else Color.White
             ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "Guía de Tallas", style = MaterialTheme.typography.bodyLarge)
+                Column {
+                    SettingsItem(icon = Icons.Default.Settings, title = "Ajustes de la app")
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .clickable { /* TODO: Logout */ },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.width(16.dp))
+                        Text(text = "Cerrar sesión", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
+    }
+}   }
+}
+
+@Composable
+fun SettingsItem(icon: ImageVector, title: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .clickable { /* TODO */ },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+        Spacer(Modifier.width(16.dp))
+        Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
     }
 }
