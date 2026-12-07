@@ -235,9 +235,18 @@ fun AppNavigation(
         val logout: () -> Unit = { scope.launch { authRepository.logout() } }
         val onDenied = { navController.goToRoleHomeOrLogin(currentRole) }
 
-        composable(AuthRoutes.CUSTOMER_HOME) {
+        composable(
+            route = "${AuthRoutes.CUSTOMER_HOME}?tab={tab}",
+            arguments = listOf(navArgument("tab") { 
+                type = NavType.StringType
+                nullable = true
+                defaultValue = AppRoutes.CUSTOMER_START 
+            })
+        ) { backStackEntry ->
+            val tab = backStackEntry.arguments?.getString("tab") ?: AppRoutes.CUSTOMER_START
             RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
                 CustomerHomeScreen(
+                    startTab = tab,
                     productRepository = productRepository,
                     courseRepository = courseRepository,
                     cartRepository = cartRepository,
@@ -278,10 +287,16 @@ fun AppNavigation(
                         launchSingleTop = true
                     }
                 }
+                val exitToMyCourses: () -> Unit = {
+                    navController.navigate("${AuthRoutes.CUSTOMER_HOME}?tab=${AppRoutes.MY_COURSES}") {
+                        popUpTo(AuthRoutes.CUSTOMER_HOME) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
                 CheckoutScreen(
                     viewModel = viewModel(factory = CheckoutViewModel.Factory(cartRepository)),
                     onBack = { navController.popBackStack() },
-                    onGoToMyCourses = exitToHome,
+                    onGoToMyCourses = exitToMyCourses,
                     onGoToOrders = exitToHome
                 )
             }

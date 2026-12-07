@@ -39,6 +39,7 @@ import com.losindomables.liora.ui.navigation.CatalogViewModelFactory
 
 @Composable
 fun CustomerHomeScreen(
+    startTab: String = AppRoutes.CUSTOMER_START,
     productRepository: ProductRepository,
     courseRepository: CourseRepository,
     cartRepository: CartRepository,
@@ -80,7 +81,7 @@ fun CustomerHomeScreen(
     ) { paddingValues ->
         NavHost(
             navController = navController,
-            startDestination = AppRoutes.CUSTOMER_START, // Comienza en el Inicio real
+            startDestination = startTab,
             modifier = Modifier.padding(paddingValues)
         ) {
             // Main Tabs
