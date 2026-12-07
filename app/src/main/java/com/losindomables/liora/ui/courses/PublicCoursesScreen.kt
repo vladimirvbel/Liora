@@ -374,7 +374,7 @@ private fun CourseLevelFilters(
     }
 }
 
-private fun CourseLevel.labelRes(): Int = when (this) {
+internal fun CourseLevel.labelRes(): Int = when (this) {
     CourseLevel.BEGINNER -> R.string.course_level_beginner
     CourseLevel.INTERMEDIATE -> R.string.course_level_intermediate
     CourseLevel.ADVANCED -> R.string.course_level_advanced

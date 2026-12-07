@@ -9,6 +9,35 @@
     <string name="error_payload_too_large">El archivo es demasiado grande.</string>
     <string name="error_conflict">La operación entra en conflicto con datos existentes.</string>
     <string name="error_unknown">Ocurrió un error inesperado.</string>
+    <!-- Inicio del cliente -->
+    <string name="home_menu">Menú</string>
+    <string name="home_notifications">Notificaciones</string>
+    <string name="home_coming_soon">Esta función estará disponible muy pronto.</string>
+    <string name="home_badge_product">Nueva prenda</string>
+    <string name="home_badge_course">Nuevo curso</string>
+    <string name="home_hero_view_product">Ver prenda</string>
+    <string name="home_hero_view_course">Ver cursos</string>
+    <string name="home_hero_previous">Anterior</string>
+    <string name="home_hero_next">Siguiente</string>
+    <string name="home_garments_eyebrow">Selección de atelier</string>
+    <string name="home_garments_title">Prendas &amp; Confección</string>
+    <string name="home_see_all">Ver todas</string>
+    <string name="home_product_label">Prenda</string>
+    <string name="home_add_product">Agregar %1$s al carrito</string>
+    <string name="home_custom_order">Confección a Pedido &amp; Medida</string>
+    <string name="home_promo_badge">Vigencia limitada</string>
+    <string name="home_promo_days">Faltan 2 días</string>
+    <string name="home_promo_title">15% OFF en tu Primera Confección</string>
+    <string name="home_promo_body">Envía tus medidas personalizadas y elige tejidos naturales de nuestro catálogo exclusivo.</string>
+    <string name="home_promo_cta">Comprar Ahora</string>
+    <string name="home_academy_eyebrow">Academia Atelier</string>
+    <string name="home_academy_title">Aprende a Confeccionar</string>
+    <string name="home_course_meta">%1$s • %2$s</string>
+    <string name="home_course_online">Online</string>
+    <string name="home_go_to_courses">Ir a Cursos</string>
+    <string name="home_empty">Pronto verás aquí nuestras prendas y cursos.</string>
+    <string name="home_section_error">No pudimos cargar esta sección.</string>
+
     <string name="retry">Reintentar</string>
     <string name="google_error_no_credential">No encontramos una cuenta de Google disponible. Revisa que tengas una agregada en el dispositivo.</string>
     <string name="google_error_play_services">Google Play Services no está disponible o está desactualizado.</string>

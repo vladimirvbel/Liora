@@ -180,38 +180,29 @@ fun CustomerHomeScreen(
                 modifier = Modifier.padding(paddingValues)
             ) {
                 composable(AppRoutes.CUSTOMER_START) {
-                    Scaffold(
-                        topBar = {
-                            TopAppBar(
-                                title = { Text("Inicio") },
-                                navigationIcon = {
-                                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                        Icon(Icons.Default.Menu, contentDescription = "Menú")
-                                    }
-                                }
-                            )
+                    val homeViewModel: HomeViewModel = viewModel(
+                        factory = HomeViewModel.Factory(productRepository, courseRepository, cartRepository)
+                    )
+                    HomeScreen(
+                        viewModel = homeViewModel,
+                        onOpenMenu = { scope.launch { drawerState.open() } },
+                        onNavigateToProduct = onNavigateToProduct,
+                        onNavigateToCart = onNavigateToCart,
+                        onNavigateToStore = {
+                            navController.navigate(AppRoutes.CATALOG) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onNavigateToCourses = {
+                            navController.navigate(AppRoutes.COURSES) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
-                    ) { innerPadding ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "Inicio",
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = "Página principal del cliente",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                    )
                 }
 
                 composable(AppRoutes.CATALOG) {
