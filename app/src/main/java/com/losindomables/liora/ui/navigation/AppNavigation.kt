@@ -63,6 +63,7 @@ object AppRoutes {
     const val COURSE_PLAYER = "courses/{courseId}"
     const val ORDERS = "orders"
     const val PROFILE = "profile"
+    const val SETTINGS = "settings"
 
     const val SELLER_NEW_PRODUCT = "seller_new_product"
     const val SELLER_NEW_COURSE = "seller_new_course"
