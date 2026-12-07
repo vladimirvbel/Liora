@@ -55,11 +55,32 @@ class SessionManagerImpl(context: Context) : SessionManager {
         awaitClose { sharedPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
+    override val isDarkMode: Flow<Boolean?> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == KEY_DARK_MODE || key == null) {
+                val isDark = if (prefs.contains(KEY_DARK_MODE)) prefs.getBoolean(KEY_DARK_MODE, false) else null
+                trySend(isDark)
+            }
+        }
+        sharedPreferences.registerOnSharedPreferenceChangeListener(listener)
+        val isDark = if (sharedPreferences.contains(KEY_DARK_MODE)) sharedPreferences.getBoolean(KEY_DARK_MODE, false) else null
+        trySend(isDark)
+        awaitClose { sharedPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     override suspend fun saveSession(token: String, role: String) {
         withContext(Dispatchers.IO) {
             sharedPreferences.edit()
                 .putString(KEY_TOKEN, token)
                 .putString(KEY_ROLE, role)
+                .apply()
+        }
+    }
+
+    override suspend fun setDarkMode(isDark: Boolean) {
+        withContext(Dispatchers.IO) {
+            sharedPreferences.edit()
+                .putBoolean(KEY_DARK_MODE, isDark)
                 .apply()
         }
     }
@@ -78,5 +99,6 @@ class SessionManagerImpl(context: Context) : SessionManager {
     private companion object {
         const val KEY_TOKEN = "auth_token"
         const val KEY_ROLE = "user_role"
+        const val KEY_DARK_MODE = "dark_mode"
     }
 }

@@ -13,10 +13,12 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    viewModel: SettingsViewModel,
     onNavigateBack: () -> Unit
 ) {
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    
     var notificationsEnabled by remember { mutableStateOf(true) }
-    var darkModeEnabled by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -68,8 +70,8 @@ fun SettingsScreen(
             ) {
                 Text(text = "Modo Oscuro", style = MaterialTheme.typography.bodyLarge)
                 Switch(
-                    checked = darkModeEnabled,
-                    onCheckedChange = { darkModeEnabled = it }
+                    checked = isDarkMode ?: false,
+                    onCheckedChange = { viewModel.setDarkMode(it) }
                 )
             }
 

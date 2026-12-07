@@ -40,11 +40,14 @@ import com.losindomables.liora.ui.navigation.AppRoutes
 import com.losindomables.liora.ui.navigation.CatalogViewModelFactory
 import com.losindomables.liora.ui.profile.ProfileScreen
 import com.losindomables.liora.ui.settings.SettingsScreen
+import com.losindomables.liora.data.local.SessionManager
+import com.losindomables.liora.ui.settings.SettingsViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerHomeScreen(
+    sessionManager: SessionManager,
     productRepository: ProductRepository,
     courseRepository: CourseRepository,
     onLogoutClick: () -> Unit,
@@ -112,7 +115,11 @@ fun CustomerHomeScreen(
                     selected = false,
                     onClick = {
                         scope.launch { drawerState.close() }
-                        navController.navigate(AppRoutes.ORDERS)
+                        navController.navigate(AppRoutes.ORDERS) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
@@ -122,7 +129,11 @@ fun CustomerHomeScreen(
                     selected = false,
                     onClick = {
                         scope.launch { drawerState.close() }
-                        navController.navigate(AppRoutes.SETTINGS)
+                        navController.navigate(AppRoutes.SETTINGS) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
@@ -254,7 +265,11 @@ fun CustomerHomeScreen(
                 }
 
                 composable(AppRoutes.SETTINGS) {
+                    val settingsViewModel: SettingsViewModel = viewModel(
+                        factory = SettingsViewModel.Factory(sessionManager)
+                    )
                     SettingsScreen(
+                        viewModel = settingsViewModel,
                         onNavigateBack = { navController.popBackStack() }
                     )
                 }

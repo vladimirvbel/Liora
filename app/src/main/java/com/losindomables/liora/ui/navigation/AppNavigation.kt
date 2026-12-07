@@ -23,6 +23,8 @@ import androidx.navigation.navArgument
 import com.losindomables.liora.catalog.data.ProductRepository
 import com.losindomables.liora.courses.data.CourseRepository
 import com.losindomables.liora.domain.model.AuthSession
+import com.losindomables.liora.data.local.SessionManager
+import com.losindomables.liora.ui.settings.SettingsViewModel
 import com.losindomables.liora.domain.model.Role
 import com.losindomables.liora.domain.repository.AuthRepository
 import com.losindomables.liora.ui.admin.AdminDashboardScreen
@@ -114,6 +116,7 @@ class ProductDetailViewModelFactory(
 
 @Composable
 fun AppNavigation(
+    sessionManager: SessionManager,
     authRepository: AuthRepository,
     productRepository: ProductRepository,
     courseRepository: CourseRepository,
@@ -230,6 +233,7 @@ fun AppNavigation(
         composable(AuthRoutes.CUSTOMER_HOME) {
             RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
                 CustomerHomeScreen(
+                    sessionManager = sessionManager,
                     productRepository = productRepository,
                     courseRepository = courseRepository,
                     onLogoutClick = logout,
