@@ -48,16 +48,27 @@ import com.losindomables.liora.ui.components.LioraPrimaryButton
 import com.losindomables.liora.ui.components.LioraTextField
 import com.losindomables.liora.ui.theme.LioraTheme
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
+
 @Composable
 fun LoginScreen(
     uiState: AuthUiState,
     onEmailChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
     onLoginClick: () -> Unit,
+    onGoogleLoginSuccess: (String) -> Unit,
     onNavigateToRegister: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.generalError) {
         uiState.generalError?.let { error ->
@@ -196,7 +207,27 @@ fun LoginScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             OutlinedButton(
-                                onClick = { /* TODO */ },
+                                onClick = {
+                                    coroutineScope.launch {
+                                        val googleIdOption = GetGoogleIdOption.Builder()
+                                            .setFilterByAuthorizedAccounts(false)
+                                            .setServerClientId("TU_WEB_CLIENT_ID.apps.googleusercontent.com")
+                                            .build()
+
+                                        val request = GetCredentialRequest.Builder()
+                                            .addCredentialOption(googleIdOption)
+                                            .build()
+
+                                        try {
+                                            val result = CredentialManager.create(context).getCredential(context, request)
+                                            val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+                                            onGoogleLoginSuccess(googleIdTokenCredential.idToken)
+                                        } catch (e: Exception) {
+                                            e.printStackTrace()
+                                            // TODO: Mostrar algún error si falla
+                                        }
+                                    }
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp)
@@ -264,6 +295,7 @@ private fun LoginScreenLightPreview() {
             onEmailChanged = {},
             onPasswordChanged = {},
             onLoginClick = {},
+            onGoogleLoginSuccess = {},
             onNavigateToRegister = {}
         )
     }
@@ -278,6 +310,7 @@ private fun LoginScreenDarkPreview() {
             onEmailChanged = {},
             onPasswordChanged = {},
             onLoginClick = {},
+            onGoogleLoginSuccess = {},
             onNavigateToRegister = {}
         )
     }

@@ -3,6 +3,7 @@ package com.losindomables.liora.data.repository
 import com.losindomables.liora.data.local.SessionManager
 import com.losindomables.liora.data.remote.AuthApi
 import com.losindomables.liora.data.remote.dto.AuthResponse
+import com.losindomables.liora.data.remote.dto.GoogleAuthRequest
 import com.losindomables.liora.data.remote.dto.LoginRequest
 import com.losindomables.liora.data.remote.dto.RegisterRequest
 import com.losindomables.liora.data.remote.error.ErrorMapper
@@ -58,6 +59,17 @@ class AuthRepositoryImpl(
         withContext(ioDispatcher) {
             try {
                 val response = authApi.login(LoginRequest(email = email, password = password))
+                handleAuthResponse(response)
+            } catch (e: Exception) {
+                val appError = errorMapper.mapException(e)
+                mapAppErrorToAuthResult(appError)
+            }
+        }
+
+    override suspend fun googleLogin(idToken: String): AuthResult =
+        withContext(ioDispatcher) {
+            try {
+                val response = authApi.googleLogin(GoogleAuthRequest(idToken = idToken))
                 handleAuthResponse(response)
             } catch (e: Exception) {
                 val appError = errorMapper.mapException(e)

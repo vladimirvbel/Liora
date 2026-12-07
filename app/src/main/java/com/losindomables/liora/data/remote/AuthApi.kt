@@ -3,6 +3,7 @@ package com.losindomables.liora.data.remote
 import com.losindomables.liora.data.remote.dto.AuthResponse
 import com.losindomables.liora.data.remote.dto.LoginRequest
 import com.losindomables.liora.data.remote.dto.RegisterRequest
+import com.losindomables.liora.data.remote.dto.GoogleAuthRequest
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
@@ -19,4 +20,7 @@ interface AuthApi {
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): Response<AuthResponse>
+
+    @POST("api/auth/google")
+    suspend fun googleLogin(@Body request: GoogleAuthRequest): Response<AuthResponse>
 }
