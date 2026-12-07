@@ -3,6 +3,7 @@ package com.losindomables.liora.data.repository
 import com.losindomables.liora.catalog.domain.PagedResult
 import com.losindomables.liora.courses.data.CourseRepository
 import com.losindomables.liora.courses.domain.Course
+import com.losindomables.liora.courses.domain.CourseAccess
 import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.courses.domain.Lesson
 import com.losindomables.liora.data.remote.api.CourseApiService
@@ -87,6 +88,17 @@ class CourseRepositoryImpl(
             Result.failure(e.asNoAccessOrSelf())
         } catch (e: Exception) {
             Result.failure(errorMapper.mapException(e))
+        }
+    }
+
+    override suspend fun getCourseAccess(courseId: String): Result<CourseAccess> = withContext(ioDispatcher) {
+        val id = courseId.toLongOrNull() ?: return@withContext Result.failure(AppError.NotFound)
+        call { courseApiService.getCourseAccess(id) }.map { dto ->
+            CourseAccess(
+                enrolled = dto.enrolled ?: false,
+                purchasable = dto.purchasable ?: false,
+                free = dto.free ?: false
+            )
         }
     }
 

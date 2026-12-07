@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -34,6 +35,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -60,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.losindomables.liora.R
 import com.losindomables.liora.courses.domain.CourseLevel
+import com.losindomables.liora.ui.cart.AddToCartViewModel
 import com.losindomables.liora.ui.common.UiState
 import com.losindomables.liora.ui.common.components.EmptyView
 import com.losindomables.liora.ui.common.components.ErrorView
@@ -72,8 +79,10 @@ import com.losindomables.liora.ui.common.components.LoadingView
 @Composable
 fun PublicCoursesScreen(
     viewModel: PublicCoursesViewModel,
+    addToCartViewModel: AddToCartViewModel,
     onCourseClick: (String) -> Unit,
-    onNavigateToMyCourses: () -> Unit
+    onNavigateToMyCourses: () -> Unit,
+    onNavigateToCart: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -81,6 +90,21 @@ fun PublicCoursesScreen(
     val loadMoreError by viewModel.loadMoreError.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedLevel by viewModel.selectedLevel.collectAsStateWithLifecycle()
+    val isAdding by addToCartViewModel.isAdding.collectAsStateWithLifecycle()
+    val addEvent by addToCartViewModel.event.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    LaunchedEffect(addEvent?.id) {
+        val event = addEvent ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = context.getString(event.textRes),
+            actionLabel = if (event.success) context.getString(R.string.cart_open) else null,
+            duration = SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed) onNavigateToCart()
+        addToCartViewModel.onEventShown()
+    }
 
     PublicCoursesContent(
         uiState = uiState,
@@ -89,10 +113,22 @@ fun PublicCoursesScreen(
         loadMoreError = loadMoreError,
         searchQuery = searchQuery,
         selectedLevel = selectedLevel,
+        isAdding = isAdding,
+        snackbarHostState = snackbarHostState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onLevelSelected = viewModel::onLevelSelected,
         onCourseClick = onCourseClick,
+        onEnrollClick = { course ->
+            // Gratis: inscripción directa. De pago: al carrito (el backend rechaza el atajo).
+            val id = course.id.toLongOrNull() ?: return@PublicCoursesContent
+            if (course.isFree) {
+                addToCartViewModel.enrollFreeCourse(id)
+            } else {
+                addToCartViewModel.addCourse(id)
+            }
+        },
         onNavigateToMyCourses = onNavigateToMyCourses,
+        onNavigateToCart = onNavigateToCart,
         onRefresh = viewModel::refresh,
         onLoadNextPage = viewModel::loadNextPage,
         onRetry = viewModel::retry
@@ -108,16 +144,21 @@ fun PublicCoursesContent(
     loadMoreError: Boolean = false,
     searchQuery: String = "",
     selectedLevel: CourseLevel? = null,
+    isAdding: Boolean = false,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onSearchQueryChange: (String) -> Unit = {},
     onLevelSelected: (CourseLevel) -> Unit = {},
     onCourseClick: (String) -> Unit = {},
+    onEnrollClick: (CourseUi) -> Unit = {},
     onNavigateToMyCourses: () -> Unit = {},
+    onNavigateToCart: () -> Unit = {},
     onRefresh: () -> Unit = {},
     onLoadNextPage: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -130,6 +171,12 @@ fun PublicCoursesContent(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 actions = {
+                    IconButton(onClick = onNavigateToCart) {
+                        Icon(
+                            imageVector = Icons.Default.ShoppingCart,
+                            contentDescription = stringResource(R.string.cart_open)
+                        )
+                    }
                     IconButton(onClick = onNavigateToMyCourses) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.MenuBook,
@@ -197,7 +244,9 @@ fun PublicCoursesContent(
                                 items(items = uiState.data, key = { it.id }) { course ->
                                     PublicCourseCard(
                                         course = course,
-                                        onEnrollClick = { onCourseClick(course.id) }
+                                        isAdding = isAdding,
+                                        onOpen = { onCourseClick(course.id) },
+                                        onEnrollClick = { onEnrollClick(course) }
                                     )
                                 }
 
@@ -334,9 +383,12 @@ private fun CourseLevel.labelRes(): Int = when (this) {
 @Composable
 private fun PublicCourseCard(
     course: CourseUi,
+    isAdding: Boolean,
+    onOpen: () -> Unit,
     onEnrollClick: () -> Unit
 ) {
     ElevatedCard(
+        onClick = onOpen,
         shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp),
         colors = CardDefaults.elevatedCardColors(
@@ -393,10 +445,21 @@ private fun PublicCourseCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
+                if (course.priceLabel.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = course.priceLabel,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Button(
                     onClick = onEnrollClick,
+                    enabled = !isAdding,
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -405,7 +468,10 @@ private fun PublicCourseCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = stringResource(R.string.public_courses_enroll),
+                        text = stringResource(
+                            if (course.isFree) R.string.course_enroll_free
+                            else R.string.public_courses_enroll
+                        ),
                         fontWeight = FontWeight.SemiBold
                     )
                 }

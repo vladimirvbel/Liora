@@ -1,5 +1,6 @@
 package com.losindomables.liora.data.remote.api
 
+import com.losindomables.liora.data.remote.dto.CourseAccessDto
 import com.losindomables.liora.data.remote.dto.CourseDetailDto
 import com.losindomables.liora.data.remote.dto.CourseDto
 import com.losindomables.liora.data.remote.dto.LessonDto
@@ -7,6 +8,7 @@ import com.losindomables.liora.data.remote.dto.LessonSummaryDto
 import com.losindomables.liora.data.remote.dto.PagedResponseDto
 import retrofit2.Response
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -42,4 +44,12 @@ interface CourseApiService {
     /** L-03: una lección con la URL firmada (temporal) de su video. */
     @GET("api/v1/lecciones/{id}")
     suspend fun getLesson(@Path("id") lessonId: Long): Response<LessonDto>
+
+    /** Acceso al curso: `enrolled`, `purchasable` y `free`. Público. */
+    @GET("api/v1/cursos/{id}/acceso")
+    suspend fun getCourseAccess(@Path("id") id: Long): Response<CourseAccessDto>
+
+    /** Inscripción directa; solo cursos gratis (400 COURSE_NOT_FREE si tiene precio). */
+    @POST("api/v1/cursos/{id}/inscripcion")
+    suspend fun enrollFreeCourse(@Path("id") id: Long): Response<Unit>
 }

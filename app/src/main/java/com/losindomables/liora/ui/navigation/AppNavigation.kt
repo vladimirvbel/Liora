@@ -21,7 +21,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.losindomables.liora.catalog.data.ProductRepository
+import com.losindomables.liora.cart.data.CartRepository
 import com.losindomables.liora.courses.data.CourseRepository
+import com.losindomables.liora.ui.cart.AddToCartViewModel
+import com.losindomables.liora.ui.cart.CartScreen
+import com.losindomables.liora.ui.cart.CartViewModel
+import com.losindomables.liora.ui.cart.CheckoutScreen
+import com.losindomables.liora.ui.cart.CheckoutViewModel
 import com.losindomables.liora.domain.model.AuthSession
 import com.losindomables.liora.domain.model.Role
 import com.losindomables.liora.domain.repository.AuthRepository
@@ -63,6 +69,8 @@ object AppRoutes {
     const val COURSE_PLAYER = "courses/{courseId}"
     const val ORDERS = "orders"
     const val PROFILE = "profile"
+    const val CART = "cart"
+    const val CHECKOUT = "checkout"
 
     const val SELLER_NEW_PRODUCT = "seller_new_product"
     const val SELLER_NEW_COURSE = "seller_new_course"
@@ -117,6 +125,7 @@ fun AppNavigation(
     productRepository: ProductRepository,
     courseRepository: CourseRepository,
     sellerRepository: SellerRepository,
+    cartRepository: CartRepository,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     onAuthSuccess: () -> Unit = {},
@@ -231,13 +240,49 @@ fun AppNavigation(
                 CustomerHomeScreen(
                     productRepository = productRepository,
                     courseRepository = courseRepository,
+                    cartRepository = cartRepository,
                     onLogoutClick = logout,
                     onNavigateToProduct = { productId ->
                         navController.navigate(AppRoutes.productDetail(productId))
                     },
                     onNavigateToCourse = { courseId ->
                         navController.navigate(AppRoutes.coursePlayer(courseId))
+                    },
+                    onNavigateToCart = { navController.navigate(AppRoutes.CART) }
+                )
+            }
+        }
+
+        composable(AppRoutes.CART) {
+            RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
+                CartScreen(
+                    viewModel = viewModel(factory = CartViewModel.Factory(cartRepository)),
+                    onBack = { navController.popBackStack() },
+                    onCheckout = { navController.navigate(AppRoutes.CHECKOUT) },
+                    onExploreStore = {
+                        navController.navigate(AuthRoutes.CUSTOMER_HOME) {
+                            popUpTo(AuthRoutes.CUSTOMER_HOME) { inclusive = true }
+                            launchSingleTop = true
+                        }
                     }
+                )
+            }
+        }
+
+        composable(AppRoutes.CHECKOUT) {
+            RoleGuard(setOf(Role.CLIENTE), currentRole, onDenied) {
+                // Tras pagar el carrito ya no existe: se sale del flujo de compra hacia el inicio.
+                val exitToHome: () -> Unit = {
+                    navController.navigate(AuthRoutes.CUSTOMER_HOME) {
+                        popUpTo(AuthRoutes.CUSTOMER_HOME) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+                CheckoutScreen(
+                    viewModel = viewModel(factory = CheckoutViewModel.Factory(cartRepository)),
+                    onBack = { navController.popBackStack() },
+                    onGoToMyCourses = exitToHome,
+                    onGoToOrders = exitToHome
                 )
             }
         }
@@ -272,7 +317,12 @@ fun AppNavigation(
 
                 ProductDetailScreen(
                     viewModel = productDetailViewModel,
-                    onBack = { navController.popBackStack() }
+                    addToCartViewModel = viewModel(
+                        key = "product_add_to_cart",
+                        factory = AddToCartViewModel.Factory(cartRepository)
+                    ),
+                    onBack = { navController.popBackStack() },
+                    onGoToCart = { navController.navigate(AppRoutes.CART) }
                 )
             }
         }
