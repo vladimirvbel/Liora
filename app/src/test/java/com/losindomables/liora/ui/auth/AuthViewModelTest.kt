@@ -147,5 +147,7 @@ private class FakeAuthRepository : AuthRepository {
         return loginResult
     }
 
+    override suspend fun googleLogin(idToken: String): AuthResult = loginResult
+
     override suspend fun logout() {}
 }
