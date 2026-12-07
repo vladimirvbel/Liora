@@ -3,6 +3,7 @@ package com.losindomables.liora.data.repository
 import com.losindomables.liora.catalog.domain.PagedResult
 import com.losindomables.liora.courses.data.CourseRepository
 import com.losindomables.liora.courses.domain.Course
+import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.courses.domain.Lesson
 import com.losindomables.liora.data.remote.api.CourseApiService
 import com.losindomables.liora.data.remote.error.ErrorMapper
@@ -28,9 +29,21 @@ class CourseRepositoryImpl(
             .map { page -> page.content.map(courseMapper::toDomain) }
     }
 
-    override suspend fun getPublishedCourses(page: Int, size: Int): Result<PagedResult<Course>> =
+    override suspend fun getPublishedCourses(
+        page: Int,
+        size: Int,
+        search: String?,
+        level: CourseLevel?
+    ): Result<PagedResult<Course>> =
         withContext(ioDispatcher) {
-            call { courseApiService.getPublishedCourses(page = page, size = size) }.map { dto ->
+            call {
+                courseApiService.getPublishedCourses(
+                    page = page,
+                    size = size,
+                    search = search?.trim()?.takeIf { it.isNotEmpty() },
+                    level = level?.name
+                )
+            }.map { dto ->
                 PagedResult(
                     items = dto.content.map(courseMapper::toDomain),
                     page = dto.page,
@@ -46,7 +59,13 @@ class CourseRepositoryImpl(
         val id = courseId.toLongOrNull() ?: return@withContext Result.failure(AppError.NotFound)
         try {
             val detail = call { courseApiService.getCourseById(id) }.getOrElse { return@withContext Result.failure(it) }
-            val summaries = call { courseApiService.getCourseLessons(id) }.getOrElse { return@withContext Result.failure(it) }
+
+            // L-01 requiere inscripción. Si el cliente no la tiene, el backend responde 403 (y a veces
+            // 500 por un bug del servidor); en ambos casos lo tratamos como "sin acceso" para no romper
+            // la pantalla con un error genérico de servidor.
+            val summaries = call { courseApiService.getCourseLessons(id) }.getOrElse { err ->
+                return@withContext Result.failure(err.asNoAccessOrSelf())
+            }
 
             // L-01 no trae el video; L-03 sí, con URL firmada temporal. Se piden en paralelo.
             val lessons: List<Lesson> = coroutineScope {
@@ -65,10 +84,21 @@ class CourseRepositoryImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: AppError) {
-            Result.failure(e)
+            Result.failure(e.asNoAccessOrSelf())
         } catch (e: Exception) {
             Result.failure(errorMapper.mapException(e))
         }
+    }
+
+    /**
+     * El acceso al contenido de un curso (L-01/L-03) exige inscripción. Cuando falta, el backend
+     * debería responder 403, pero hoy a veces devuelve 5xx; mapeamos ese caso a [AppError.Forbidden]
+     * para mostrar "no tienes acceso" en vez de un error de servidor confuso.
+     */
+    private fun Throwable.asNoAccessOrSelf(): Throwable = when (this) {
+        is AppError.Forbidden, is AppError.Unauthorized -> AppError.Forbidden
+        is AppError.Server -> AppError.Forbidden
+        else -> this
     }
 
     private suspend fun <T> call(block: suspend () -> Response<T>): Result<T> = try {

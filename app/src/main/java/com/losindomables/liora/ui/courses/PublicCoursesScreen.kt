@@ -1,7 +1,6 @@
 package com.losindomables.liora.ui.courses
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,14 +11,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
@@ -27,9 +32,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,22 +49,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.losindomables.liora.R
+import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.ui.common.UiState
 import com.losindomables.liora.ui.common.components.EmptyView
 import com.losindomables.liora.ui.common.components.ErrorView
 import com.losindomables.liora.ui.common.components.LoadingView
 
 /**
- * Catálogo público de cursos publicados (C-01). Desde aquí el cliente abre el detalle
- * de un curso y, por el botón de la barra, su lista de "Mis cursos".
+ * Catálogo público de cursos publicados (C-01). Desde aquí el cliente busca, filtra por nivel,
+ * abre un curso y, por el botón de la barra, entra a "Mis cursos".
  */
 @Composable
 fun PublicCoursesScreen(
@@ -66,12 +79,18 @@ fun PublicCoursesScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val isLoadingMore by viewModel.isLoadingMore.collectAsStateWithLifecycle()
     val loadMoreError by viewModel.loadMoreError.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedLevel by viewModel.selectedLevel.collectAsStateWithLifecycle()
 
     PublicCoursesContent(
         uiState = uiState,
         isRefreshing = isRefreshing,
         isLoadingMore = isLoadingMore,
         loadMoreError = loadMoreError,
+        searchQuery = searchQuery,
+        selectedLevel = selectedLevel,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onLevelSelected = viewModel::onLevelSelected,
         onCourseClick = onCourseClick,
         onNavigateToMyCourses = onNavigateToMyCourses,
         onRefresh = viewModel::refresh,
@@ -87,6 +106,10 @@ fun PublicCoursesContent(
     isRefreshing: Boolean = false,
     isLoadingMore: Boolean = false,
     loadMoreError: Boolean = false,
+    searchQuery: String = "",
+    selectedLevel: CourseLevel? = null,
+    onSearchQueryChange: (String) -> Unit = {},
+    onLevelSelected: (CourseLevel) -> Unit = {},
     onCourseClick: (String) -> Unit = {},
     onNavigateToMyCourses: () -> Unit = {},
     onRefresh: () -> Unit = {},
@@ -94,9 +117,18 @@ fun PublicCoursesContent(
     onRetry: () -> Unit = {}
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.public_courses_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.public_courses_title),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                ),
                 actions = {
                     IconButton(onClick = onNavigateToMyCourses) {
                         Icon(
@@ -108,83 +140,216 @@ fun PublicCoursesContent(
             )
         }
     ) { padding ->
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            when (uiState) {
-                is UiState.Loading -> LoadingView()
-                is UiState.Error -> ErrorView(error = uiState.error, onRetry = onRetry)
-                is UiState.Success -> {
-                    if (uiState.data.isEmpty()) {
-                        EmptyView(message = stringResource(R.string.courses_empty))
-                    } else {
-                        val gridState = rememberLazyGridState()
-                        val shouldLoadMore by remember {
-                            derivedStateOf {
-                                val total = gridState.layoutInfo.totalItemsCount
-                                val last = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                                total > 0 && last >= total - 2
-                            }
-                        }
-                        LaunchedEffect(shouldLoadMore, uiState.data.size) {
-                            if (shouldLoadMore && !loadMoreError) onLoadNextPage()
-                        }
+            CourseSearchField(
+                query = searchQuery,
+                onQueryChange = onSearchQueryChange,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
 
-                        LazyVerticalGrid(
-                            state = gridState,
-                            columns = GridCells.Adaptive(160.dp),
-                            contentPadding = PaddingValues(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            items(items = uiState.data, key = { it.id }) { course ->
-                                PublicCourseCard(course = course, onClick = { onCourseClick(course.id) })
+            CourseLevelFilters(
+                selectedLevel = selectedLevel,
+                onLevelSelected = onLevelSelected,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                when (uiState) {
+                    is UiState.Loading -> LoadingView()
+                    is UiState.Error -> ErrorView(error = uiState.error, onRetry = onRetry)
+                    is UiState.Success -> {
+                        if (uiState.data.isEmpty()) {
+                            val message = if (searchQuery.isNotBlank() || selectedLevel != null) {
+                                stringResource(R.string.public_courses_empty_filtered)
+                            } else {
+                                stringResource(R.string.courses_empty)
+                            }
+                            EmptyView(message = message)
+                        } else {
+                            val listState = rememberLazyListState()
+                            val shouldLoadMore by remember {
+                                derivedStateOf {
+                                    val total = listState.layoutInfo.totalItemsCount
+                                    val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                                    total > 0 && last >= total - 2
+                                }
+                            }
+                            LaunchedEffect(shouldLoadMore, uiState.data.size) {
+                                if (shouldLoadMore && !loadMoreError) onLoadNextPage()
+                            }
+
+                            LazyColumn(
+                                state = listState,
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                items(items = uiState.data, key = { it.id }) { course ->
+                                    PublicCourseCard(
+                                        course = course,
+                                        onEnrollClick = { onCourseClick(course.id) }
+                                    )
+                                }
+
+                                if (isLoadingMore) {
+                                    item {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                        }
+                                    }
+                                } else if (loadMoreError) {
+                                    item {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.public_courses_load_more_error),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                            TextButton(onClick = onLoadNextPage) {
+                                                Text(stringResource(R.string.retry))
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            }
-
-            if (isLoadingMore) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CourseSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = { Text(stringResource(R.string.public_courses_search_placeholder)) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = stringResource(R.string.public_courses_search_clear)
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = {}),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+            unfocusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+            focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+            unfocusedIndicatorColor = Color.Transparent
+        )
+    )
+}
+
+@Composable
+private fun CourseLevelFilters(
+    selectedLevel: CourseLevel?,
+    onLevelSelected: (CourseLevel) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        CourseLevel.entries.forEach { level ->
+            val selected = selectedLevel == level
+            Surface(
+                onClick = { onLevelSelected(level) },
+                shape = RoundedCornerShape(24.dp),
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                contentColor = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                shadowElevation = 2.dp,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = stringResource(level.labelRes()),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+private fun CourseLevel.labelRes(): Int = when (this) {
+    CourseLevel.BEGINNER -> R.string.course_level_beginner
+    CourseLevel.INTERMEDIATE -> R.string.course_level_intermediate
+    CourseLevel.ADVANCED -> R.string.course_level_advanced
+}
+
 @Composable
 private fun PublicCourseCard(
     course: CourseUi,
-    onClick: () -> Unit
+    onEnrollClick: () -> Unit
 ) {
     ElevatedCard(
-        onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
-        )
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column {
+        Row(modifier = Modifier.padding(12.dp)) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp)
-                    .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                    .size(96.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 if (course.thumbnailUrl != null) {
@@ -196,28 +361,54 @@ private fun PublicCourseCard(
                     )
                 }
             }
-            Column(modifier = Modifier.padding(12.dp)) {
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = course.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = course.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.courses_instructor_prefix, course.instructorName),
+                    text = stringResource(
+                        R.string.public_courses_card_meta,
+                        course.instructorName,
+                        course.lessonCount
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.courses_lessons_count, course.lessonCount),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = onEnrollClick,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.public_courses_enroll),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }

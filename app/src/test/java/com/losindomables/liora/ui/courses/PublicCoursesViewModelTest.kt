@@ -3,6 +3,7 @@ package com.losindomables.liora.ui.courses
 import com.losindomables.liora.catalog.domain.PagedResult
 import com.losindomables.liora.courses.data.CourseRepository
 import com.losindomables.liora.courses.domain.Course
+import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.domain.error.AppError as DomainAppError
 import com.losindomables.liora.domain.model.AppError
 import com.losindomables.liora.ui.common.UiState
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -79,7 +81,53 @@ class PublicCoursesViewModelTest {
 
         val state = viewModel.uiState.value
         assertTrue(state is UiState.Error)
-        assertEquals(403, ((state as UiState.Error).error as AppError.ServerError).code)
+        assertEquals(AppError.Forbidden, (state as UiState.Error).error)
+    }
+
+    @Test
+    fun `selecting a level reloads from page 0 with that level and toggles off`() = runTest(dispatcher) {
+        val repo = FakePublicCoursesRepository(page(listOf(course("1"))))
+        val viewModel = PublicCoursesViewModel(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onLevelSelected(CourseLevel.INTERMEDIATE)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(CourseLevel.INTERMEDIATE, viewModel.selectedLevel.value)
+        assertEquals(CourseLevel.INTERMEDIATE, repo.requestedLevels.last())
+
+        // Tocar el mismo nivel lo desactiva.
+        viewModel.onLevelSelected(CourseLevel.INTERMEDIATE)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertNull(viewModel.selectedLevel.value)
+        assertNull(repo.requestedLevels.last())
+        assertEquals(listOf(0, 0, 0), repo.requestedPages)
+    }
+
+    @Test
+    fun `search is debounced and sent trimmed to the backend`() = runTest(dispatcher) {
+        val repo = FakePublicCoursesRepository(page(listOf(course("1"))))
+        val viewModel = PublicCoursesViewModel(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onSearchQueryChange("pat")
+        viewModel.onSearchQueryChange("patron ")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        // Solo una petición extra pese a dos cambios seguidos.
+        assertEquals(2, repo.publicCalls)
+        assertEquals("patron", repo.requestedSearches.last())
+    }
+
+    @Test
+    fun `blank search is sent as null`() = runTest(dispatcher) {
+        val repo = FakePublicCoursesRepository(page(listOf(course("1"))))
+        val viewModel = PublicCoursesViewModel(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onSearchQueryChange("   ")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(repo.requestedSearches.last())
     }
 
     @Test
@@ -142,10 +190,19 @@ class PublicCoursesViewModelTest {
         var publicCalls = 0
         var myCoursesCalls = 0
         val requestedPages = mutableListOf<Int>()
+        val requestedSearches = mutableListOf<String?>()
+        val requestedLevels = mutableListOf<CourseLevel?>()
 
-        override suspend fun getPublishedCourses(page: Int, size: Int): Result<PagedResult<Course>> {
+        override suspend fun getPublishedCourses(
+            page: Int,
+            size: Int,
+            search: String?,
+            level: CourseLevel?
+        ): Result<PagedResult<Course>> {
             publicCalls++
             requestedPages += page
+            requestedSearches += search
+            requestedLevels += level
             return result
         }
 

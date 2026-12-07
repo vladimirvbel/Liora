@@ -12,6 +12,7 @@ data class Course(
     val description: String,
     val thumbnailUrl: String?,
     val instructorName: String,
+    val level: CourseLevel? = null,
     val lessons: List<Lesson> = emptyList(),
     val progressPercent: Int = 0,
     val lessonCount: Int = lessons.size

@@ -82,7 +82,18 @@
     <string name="course_forum_student_you">Tú • ahora</string>
 
     <!-- Mis Cursos (#28) -->
-    <string name="public_courses_title">Catálogo de cursos</string>
+    <string name="public_courses_title">Cursos</string>
+    <string name="public_courses_search_placeholder">Buscar</string>
+    <string name="public_courses_search_clear">Borrar búsqueda</string>
+    <string name="public_courses_enroll">Inscribirme</string>
+    <string name="public_courses_card_meta">Por %1$s · %2$d lecciones</string>
+    <string name="public_courses_empty_filtered">No hay cursos que coincidan con tu búsqueda.</string>
+    <string name="public_courses_load_more_error">No se pudieron cargar más cursos.</string>
+    <string name="course_level_beginner">Básico</string>
+    <string name="course_level_intermediate">Intermedio</string>
+    <string name="course_level_advanced">Avanzado</string>
+    <string name="course_not_enrolled">Aún no estás inscrito en este curso, así que su contenido no está disponible.</string>
+    <string name="course_back_to_catalog">Volver a cursos</string>
     <string name="my_courses_title">Mis cursos</string>
     <string name="my_courses_filter_in_progress">En curso</string>
     <string name="my_courses_filter_completed">Completado</string>

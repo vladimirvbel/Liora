@@ -82,6 +82,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.losindomables.liora.R
+import com.losindomables.liora.domain.model.AppError
 import com.losindomables.liora.ui.common.UiState
 import com.losindomables.liora.ui.common.components.EmptyView
 import com.losindomables.liora.ui.common.components.ErrorView
@@ -277,11 +278,20 @@ fun LessonPlayerScreenContent(
     ) { paddingValues ->
         when (uiState) {
             is UiState.Loading -> LoadingView(modifier = Modifier.padding(paddingValues))
-            is UiState.Error -> ErrorView(
-                error = uiState.error,
-                onRetry = onRetry,
-                modifier = Modifier.padding(paddingValues)
-            )
+            // Sin inscripción el contenido no se puede cargar y reintentar no cambia nada,
+            // así que se explica la situación y se ofrece volver al catálogo.
+            is UiState.Error -> if (uiState.error is AppError.Forbidden) {
+                NoAccessView(
+                    onBack = onBack,
+                    modifier = Modifier.padding(paddingValues)
+                )
+            } else {
+                ErrorView(
+                    error = uiState.error,
+                    onRetry = onRetry,
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
             is UiState.Success -> {
                 if (uiState.data.lessons.isEmpty()) {
                     EmptyView(
@@ -360,6 +370,38 @@ fun LessonPlayerScreenContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NoAccessView(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.Default.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(48.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.course_not_enrolled),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(onClick = onBack) {
+            Text(stringResource(R.string.course_back_to_catalog))
         }
     }
 }

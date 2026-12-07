@@ -1,6 +1,7 @@
 package com.losindomables.liora.data.repository
 
 import com.google.gson.GsonBuilder
+import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.data.remote.ApiClient
 import com.losindomables.liora.data.remote.api.CourseApiService
 import com.losindomables.liora.data.remote.error.ApiErrorDeserializer
@@ -177,6 +178,57 @@ class CourseRepositoryImplTest {
         val result = repository.getCourse("7")
 
         assertEquals(AppError.Forbidden, result.exceptionOrNull())
+    }
+
+    @Test
+    fun `getCourse con 500 en lecciones (cliente no inscrito) devuelve Forbidden y no Server`() = runTest(testDispatcher) {
+        // Reproduce el bug: el detalle publico responde 200, pero L-01 truena con 500 si no hay inscripcion.
+        mockWebServer.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse =
+                if (request.path == "/api/v1/cursos/1") {
+                    MockResponse().setResponseCode(200).setBody("""{"id": 1, "title": "Costura"}""")
+                } else {
+                    MockResponse().setResponseCode(500).setBody("{}")
+                }
+        }
+
+        val result = repository.getCourse("1")
+
+        assertEquals(AppError.Forbidden, result.exceptionOrNull())
+    }
+
+    @Test
+    fun `getCourse con 500 en el detalle publico sigue siendo error de servidor`() = runTest(testDispatcher) {
+        mockWebServer.enqueue(MockResponse().setResponseCode(500).setBody("{}"))
+
+        val result = repository.getCourse("1")
+
+        assertTrue(result.exceptionOrNull() is AppError.Server)
+    }
+
+    @Test
+    fun `getPublishedCourses envia search recortado y level al backend`() = runTest(testDispatcher) {
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200).setBody("""{"content": [], "page": 0, "size": 10, "totalElements": 0, "totalPages": 0, "last": true}""")
+        )
+
+        repository.getPublishedCourses(page = 0, size = 10, search = "  patron ", level = CourseLevel.BEGINNER)
+
+        assertEquals(
+            "/api/v1/cursos?page=0&size=10&search=patron&level=BEGINNER",
+            mockWebServer.takeRequest().path
+        )
+    }
+
+    @Test
+    fun `getPublishedCourses omite search vacio`() = runTest(testDispatcher) {
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200).setBody("""{"content": [], "page": 0, "size": 10, "totalElements": 0, "totalPages": 0, "last": true}""")
+        )
+
+        repository.getPublishedCourses(page = 0, size = 10, search = "   ")
+
+        assertEquals("/api/v1/cursos?page=0&size=10", mockWebServer.takeRequest().path)
     }
 
     @Test

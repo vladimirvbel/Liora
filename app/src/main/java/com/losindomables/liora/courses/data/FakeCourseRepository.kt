@@ -146,12 +146,27 @@ class FakeCourseRepository : CourseRepository {
         }
     }
 
-    override suspend fun getPublishedCourses(page: Int, size: Int): Result<com.losindomables.liora.catalog.domain.PagedResult<Course>> {
+    override suspend fun getPublishedCourses(
+        page: Int,
+        size: Int,
+        search: String?,
+        level: com.losindomables.liora.courses.domain.CourseLevel?
+    ): Result<com.losindomables.liora.catalog.domain.PagedResult<Course>> {
         delay(350)
         return when (mode) {
-            Mode.NORMAL -> Result.success(
-                com.losindomables.liora.catalog.domain.PagedResult(fakeCourses, 0, fakeCourses.size, fakeCourses.size.toLong(), 1, true)
-            )
+            Mode.NORMAL -> {
+                val filtered = fakeCourses.filter { course ->
+                    val matchesSearch = search.isNullOrBlank() ||
+                        course.title.contains(search, ignoreCase = true)
+                    val matchesLevel = level == null || course.level == level
+                    matchesSearch && matchesLevel
+                }
+                Result.success(
+                    com.losindomables.liora.catalog.domain.PagedResult(
+                        filtered, 0, filtered.size, filtered.size.toLong(), 1, true
+                    )
+                )
+            }
             Mode.EMPTY -> Result.success(
                 com.losindomables.liora.catalog.domain.PagedResult(emptyList(), 0, size, 0L, 0, true)
             )

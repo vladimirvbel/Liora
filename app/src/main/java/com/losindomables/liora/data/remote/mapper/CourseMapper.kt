@@ -1,6 +1,7 @@
 package com.losindomables.liora.data.remote.mapper
 
 import com.losindomables.liora.courses.domain.Course
+import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.courses.domain.Lesson
 import com.losindomables.liora.data.remote.dto.CourseDetailDto
 import com.losindomables.liora.data.remote.dto.CourseDto
@@ -18,6 +19,7 @@ class CourseMapper {
         description = dto.description.orEmpty(),
         thumbnailUrl = dto.coverUrl?.let(::ensureHttps),
         instructorName = dto.sellerName ?: DEFAULT_INSTRUCTOR,
+        level = CourseLevel.fromApi(dto.level),
         lessons = emptyList(),
         lessonCount = (dto.lessonsCount ?: 0L).toInt()
     )
@@ -32,6 +34,7 @@ class CourseMapper {
             description = dto.description.orEmpty(),
             thumbnailUrl = dto.coverUrl?.let(::ensureHttps),
             instructorName = dto.sellerName ?: DEFAULT_INSTRUCTOR,
+            level = CourseLevel.fromApi(dto.level),
             lessons = mapped,
             lessonCount = mapped.size
         )

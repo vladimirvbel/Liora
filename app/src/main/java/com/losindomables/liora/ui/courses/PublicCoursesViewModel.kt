@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.losindomables.liora.courses.data.CourseRepository
+import com.losindomables.liora.courses.domain.CourseLevel
 import com.losindomables.liora.ui.common.UiState
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +16,9 @@ import kotlinx.coroutines.launch
 /**
  * Catálogo público de cursos publicados (C-01). A diferencia de [CoursesViewModel] (mis cursos),
  * no requiere inscripción y pagina con `getPublishedCourses`.
+ *
+ * La búsqueda y el filtro por nivel se resuelven en el backend (parámetros `search` y `level`),
+ * así que los resultados respetan la paginación en lugar de filtrar solo la página cargada.
  */
 class PublicCoursesViewModel(
     private val courseRepository: CourseRepository
@@ -31,6 +36,12 @@ class PublicCoursesViewModel(
     private val _loadMoreError = MutableStateFlow(false)
     val loadMoreError: StateFlow<Boolean> = _loadMoreError.asStateFlow()
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _selectedLevel = MutableStateFlow<CourseLevel?>(null)
+    val selectedLevel: StateFlow<CourseLevel?> = _selectedLevel.asStateFlow()
+
     private var currentPage = 0
     private val pageSize = 10
     var isLastPage = false
@@ -38,6 +49,7 @@ class PublicCoursesViewModel(
 
     private var fetchJob: Job? = null
     private var loadMoreJob: Job? = null
+    private var searchJob: Job? = null
 
     init {
         load()
@@ -47,6 +59,24 @@ class PublicCoursesViewModel(
 
     fun refresh() {
         _isRefreshing.value = true
+        load()
+    }
+
+    /** La búsqueda se envía al backend tras una pausa, para no pedir en cada tecla. */
+    fun onSearchQueryChange(query: String) {
+        if (_searchQuery.value == query) return
+        _searchQuery.value = query
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            load()
+        }
+    }
+
+    /** Volver a tocar el nivel activo lo deselecciona y vuelve a mostrar todo el catálogo. */
+    fun onLevelSelected(level: CourseLevel) {
+        searchJob?.cancel()
+        _selectedLevel.value = if (_selectedLevel.value == level) null else level
         load()
     }
 
@@ -61,7 +91,12 @@ class PublicCoursesViewModel(
         if (!_isRefreshing.value) _uiState.value = UiState.Loading
 
         fetchJob = viewModelScope.launch {
-            courseRepository.getPublishedCourses(page = 0, size = pageSize)
+            courseRepository.getPublishedCourses(
+                page = 0,
+                size = pageSize,
+                search = _searchQuery.value.trim().takeIf { it.isNotEmpty() },
+                level = _selectedLevel.value
+            )
                 .onSuccess { paged ->
                     _isRefreshing.value = false
                     isLastPage = paged.last
@@ -82,7 +117,12 @@ class PublicCoursesViewModel(
         val nextPage = currentPage + 1
 
         loadMoreJob = viewModelScope.launch {
-            courseRepository.getPublishedCourses(page = nextPage, size = pageSize)
+            courseRepository.getPublishedCourses(
+                page = nextPage,
+                size = pageSize,
+                search = _searchQuery.value.trim().takeIf { it.isNotEmpty() },
+                level = _selectedLevel.value
+            )
                 .onSuccess { paged ->
                     _isLoadingMore.value = false
                     currentPage = nextPage
@@ -107,5 +147,9 @@ class PublicCoursesViewModel(
             }
             return PublicCoursesViewModel(courseRepository) as T
         }
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 350L
     }
 }
