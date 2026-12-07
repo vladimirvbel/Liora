@@ -52,8 +52,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import android.util.Log
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.losindomables.liora.BuildConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -211,7 +215,7 @@ fun LoginScreen(
                                     coroutineScope.launch {
                                         val googleIdOption = GetGoogleIdOption.Builder()
                                             .setFilterByAuthorizedAccounts(false)
-                                            .setServerClientId("TU_WEB_CLIENT_ID.apps.googleusercontent.com")
+                                            .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
                                             .build()
 
                                         val request = GetCredentialRequest.Builder()
@@ -222,9 +226,15 @@ fun LoginScreen(
                                             val result = CredentialManager.create(context).getCredential(context, request)
                                             val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
                                             onGoogleLoginSuccess(googleIdTokenCredential.idToken)
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: GetCredentialCancellationException) {
+                                            // El usuario cerró el selector: no es un error que mostrar.
                                         } catch (e: Exception) {
-                                            e.printStackTrace()
-                                            // TODO: Mostrar algún error si falla
+                                            Log.e("LoginScreen", "Google Sign-In falló", e)
+                                            snackbarHostState.showSnackbar(
+                                                context.getString(googleSignInErrorRes(e))
+                                            )
                                         }
                                     }
                                 },

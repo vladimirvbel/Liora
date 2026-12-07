@@ -17,6 +17,14 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // ID de cliente OAuth "Aplicación web" (no el de Android). Credential Manager lo pide como
+        // serverClientId y el backend debe validar el idToken contra este mismo ID. No es un secreto.
+        buildConfigField(
+            "String",
+            "GOOGLE_WEB_CLIENT_ID",
+            "\"1006156213817-mgif766t6nga5hhvej5a5a4c6mnbl6n4.apps.googleusercontent.com\""
+        )
     }
 
     buildTypes {
