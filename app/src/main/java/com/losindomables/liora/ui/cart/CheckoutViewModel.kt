@@ -172,12 +172,13 @@ class CheckoutViewModel(
      * PENDING_PAYMENT, así que no es un error de red: se deja reintentar.
      */
     private fun handlePaymentResult(order: Order) {
-        val declined = order.payment?.status == PaymentStatus.DECLINED
+        val isApproved = order.payment?.status == PaymentStatus.APPROVED
+        val isDeclined = order.payment?.status == PaymentStatus.DECLINED
         when {
-            order.status == OrderStatus.PAID -> _state.update {
+            order.status == OrderStatus.PAID && isApproved -> _state.update {
                 it.copy(isPaying = false, paidOrder = order)
             }
-            declined -> _state.update {
+            isDeclined -> _state.update {
                 it.copy(
                     isPaying = false,
                     declinedMessageRes = paymentFailureMessageRes(order.payment?.failureCode)
