@@ -27,6 +27,7 @@ import com.losindomables.liora.R
 import com.losindomables.liora.catalog.domain.Product
 import com.losindomables.liora.catalog.domain.formattedPrice
 import com.losindomables.liora.ui.cart.AddToCartViewModel
+import com.losindomables.liora.ui.cart.toCartErrorMessage
 import com.losindomables.liora.ui.common.UiState
 import com.losindomables.liora.ui.common.components.ErrorView
 import com.losindomables.liora.ui.common.components.LoadingView
@@ -53,8 +54,13 @@ fun ProductDetailScreen(
 
     LaunchedEffect(addEvent?.id) {
         val event = addEvent ?: return@LaunchedEffect
+        val messageText = if (event.error != null) {
+            event.error.toCartErrorMessage(context)
+        } else {
+            context.getString(event.textRes)
+        }
         val result = snackbarHostState.showSnackbar(
-            message = context.getString(event.textRes),
+            message = messageText,
             actionLabel = if (event.success) context.getString(R.string.cart_open) else null,
             duration = SnackbarDuration.Short
         )

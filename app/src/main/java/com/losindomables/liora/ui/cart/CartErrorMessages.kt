@@ -43,6 +43,17 @@ fun Throwable.toCartMessageRes(): Int = when (this) {
     else -> R.string.error_unknown
 }
 
+/** Devuelve un mensaje de texto dinámico si el error del servidor contiene un mensaje legible. */
+fun Throwable.toCartErrorMessage(context: android.content.Context): String = when (this) {
+    is AppError.Validation -> {
+        val firstMsg = fieldErrors.firstOrNull()?.message
+        if (!firstMsg.isNullOrBlank()) firstMsg else context.getString(toCartMessageRes())
+    }
+    is AppError.Conflict -> message?.takeIf { it.isNotBlank() } ?: context.getString(toCartMessageRes())
+    is AppError.Unknown -> message?.takeIf { it.isNotBlank() } ?: context.getString(toCartMessageRes())
+    else -> context.getString(toCartMessageRes())
+}
+
 /** Mensaje del rechazo de tarjeta según el `failureCode` del pago simulado. */
 fun paymentFailureMessageRes(failureCode: String?): Int = when (failureCode) {
     "insufficient_funds" -> R.string.payment_declined_insufficient_funds
