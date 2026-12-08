@@ -134,7 +134,7 @@
     <string name="cart_summary_subtotal">Subtotal (%1$d artículos)</string>
     <string name="cart_summary_total">Total a pagar</string>
     <string name="cart_summary_taxes">Impuestos incluidos</string>
-    <string name="cart_continue">Continuar con la compra</string>
+    <string name="cart_continue">Continuar compra</string>
     <string name="cart_add_to_cart">Agregar al carrito</string>
     <string name="cart_added">Agregado al carrito</string>
     <string name="cart_select_size_first">Elige una talla primero.</string>

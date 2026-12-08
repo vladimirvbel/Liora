@@ -301,9 +301,14 @@ private class FakeSessionManager : SessionManager {
     override val token = MutableStateFlow<String?>(null)
     override val role = MutableStateFlow<String?>(null)
     override val isDarkMode = MutableStateFlow<Boolean?>(null)
+    override val avatarUri = MutableStateFlow<String?>(null)
 
     override suspend fun setDarkMode(isDark: Boolean) {
         isDarkMode.value = isDark
+    }
+
+    override suspend fun setAvatarUri(uri: String) {
+        avatarUri.value = uri
     }
 
     override suspend fun saveSession(token: String, role: String) {
@@ -315,5 +320,6 @@ private class FakeSessionManager : SessionManager {
         clearCalls++
         this.token.value = null
         this.role.value = null
+        this.avatarUri.value = null
     }
 }

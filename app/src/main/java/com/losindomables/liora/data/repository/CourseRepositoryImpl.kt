@@ -61,11 +61,17 @@ class CourseRepositoryImpl(
         try {
             val detail = call { courseApiService.getCourseById(id) }.getOrElse { return@withContext Result.failure(it) }
 
-            // L-01 requiere inscripción. Si el cliente no la tiene, el backend responde 403 (y a veces
-            // 500 por un bug del servidor); en ambos casos lo tratamos como "sin acceso" para no romper
-            // la pantalla con un error genérico de servidor.
+            // L-01 requiere inscripción. Verificamos si el usuario ya está inscrito según el endpoint de acceso.
+            val access = call { courseApiService.getCourseAccess(id) }.getOrNull()
+            val isEnrolled = access?.enrolled == true
+
             val summaries = call { courseApiService.getCourseLessons(id) }.getOrElse { err ->
-                return@withContext Result.failure(err.asNoAccessOrSelf())
+                if (isEnrolled) {
+                    // Si el usuario SÍ está inscrito en la BD, un fallo al traer lecciones es un error real del servidor o vacío.
+                    return@withContext Result.failure(err)
+                } else {
+                    return@withContext Result.failure(err.asNoAccessOrSelf())
+                }
             }
 
             // L-01 no trae el video; L-03 sí, con URL firmada temporal. Se piden en paralelo.

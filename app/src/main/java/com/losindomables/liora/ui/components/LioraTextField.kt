@@ -18,7 +18,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.losindomables.liora.ui.theme.isLioraDark
 
 /**
  * Campo de texto reutilizable ajustado al diseño de Figma.
@@ -37,7 +37,7 @@ fun LioraTextField(
     onImeAction: () -> Unit = {},
     enabled: Boolean = true
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isLioraDark()
     val containerColor = if (isDark) Color(0xFF333333) else Color(0xFFF7EBEB)
     val inputTextColor = if (isDark) Color.White else Color.Black
 

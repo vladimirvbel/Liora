@@ -27,6 +27,7 @@ import com.losindomables.liora.R
 import com.losindomables.liora.catalog.domain.Product
 import com.losindomables.liora.catalog.domain.formattedPrice
 import com.losindomables.liora.ui.cart.AddToCartViewModel
+import com.losindomables.liora.ui.cart.toCartErrorMessage
 import com.losindomables.liora.ui.common.UiState
 import com.losindomables.liora.ui.common.components.ErrorView
 import com.losindomables.liora.ui.common.components.LoadingView
@@ -53,8 +54,13 @@ fun ProductDetailScreen(
 
     LaunchedEffect(addEvent?.id) {
         val event = addEvent ?: return@LaunchedEffect
+        val messageText = if (event.error != null) {
+            event.error.toCartErrorMessage(context)
+        } else {
+            context.getString(event.textRes)
+        }
         val result = snackbarHostState.showSnackbar(
-            message = context.getString(event.textRes),
+            message = messageText,
             actionLabel = if (event.success) context.getString(R.string.cart_open) else null,
             duration = SnackbarDuration.Short
         )
@@ -100,37 +106,43 @@ fun ProductDetailScreen(
             if (product != null) {
                 val needsSize = product.sizes.isNotEmpty()
                 Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
-                    Button(
-                        onClick = {
-                            // Sin talla el backend responde 400 INVALID_CART_ITEM; avisamos antes.
-                            if (needsSize && selectedSize == null) {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.cart_select_size_first)
-                                    )
-                                }
-                            } else {
-                                addToCartViewModel.addProduct(product.id, selectedSize)
-                            }
-                        },
-                        enabled = product.stock > 0 && !isAdding,
-                        shape = RoundedCornerShape(24.dp),
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
                             .padding(16.dp)
-                            .height(52.dp)
                     ) {
-                        if (isAdding) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.cart_add_to_cart),
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Button(
+                            onClick = {
+                                // Sin talla el backend responde 400 INVALID_CART_ITEM; avisamos antes.
+                                if (needsSize && selectedSize == null) {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.cart_select_size_first)
+                                        )
+                                    }
+                                } else {
+                                    addToCartViewModel.addProduct(product.id, selectedSize)
+                                }
+                            },
+                            enabled = product.stock > 0 && !isAdding,
+                            shape = RoundedCornerShape(24.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) {
+                            if (isAdding) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.cart_add_to_cart),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }

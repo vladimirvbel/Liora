@@ -22,13 +22,24 @@ class SessionManagerImpl(context: Context) : SessionManager {
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
 
-    private val sharedPreferences: SharedPreferences = EncryptedSharedPreferences.create(
-        context.applicationContext,
-        "liora_secure_session",
-        masterKey,
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-    )
+    private val sharedPreferences: SharedPreferences = try {
+        createEncryptedPrefs(context)
+    } catch (e: Exception) {
+        // En caso de corrupción o que se pierda la llave en el Android Keystore (AEADBadTagException),
+        // borramos el archivo de preferencias corrupto y lo recreamos.
+        context.applicationContext.deleteSharedPreferences("liora_secure_session")
+        createEncryptedPrefs(context)
+    }
+
+    private fun createEncryptedPrefs(context: Context): SharedPreferences {
+        return EncryptedSharedPreferences.create(
+            context.applicationContext,
+            "liora_secure_session",
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    }
 
     override val token: Flow<String?> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
@@ -68,6 +79,17 @@ class SessionManagerImpl(context: Context) : SessionManager {
         awaitClose { sharedPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
+    override val avatarUri: Flow<String?> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == KEY_AVATAR_URI || key == null) {
+                trySend(prefs.getString(KEY_AVATAR_URI, null))
+            }
+        }
+        sharedPreferences.registerOnSharedPreferenceChangeListener(listener)
+        trySend(sharedPreferences.getString(KEY_AVATAR_URI, null))
+        awaitClose { sharedPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     override suspend fun saveSession(token: String, role: String) {
         withContext(Dispatchers.IO) {
             sharedPreferences.edit()
@@ -85,6 +107,14 @@ class SessionManagerImpl(context: Context) : SessionManager {
         }
     }
 
+    override suspend fun setAvatarUri(uri: String) {
+        withContext(Dispatchers.IO) {
+            sharedPreferences.edit()
+                .putString(KEY_AVATAR_URI, uri)
+                .apply()
+        }
+    }
+
     override suspend fun clearSession() {
         withContext(Dispatchers.IO) {
             // BUG CONOCIDO DE EncryptedSharedPreferences: .clear() a veces no dispara los listeners.
@@ -92,6 +122,7 @@ class SessionManagerImpl(context: Context) : SessionManager {
             sharedPreferences.edit()
                 .remove(KEY_TOKEN)
                 .remove(KEY_ROLE)
+                .remove(KEY_AVATAR_URI)
                 .apply()
         }
     }
@@ -100,5 +131,6 @@ class SessionManagerImpl(context: Context) : SessionManager {
         const val KEY_TOKEN = "auth_token"
         const val KEY_ROLE = "user_role"
         const val KEY_DARK_MODE = "dark_mode"
+        const val KEY_AVATAR_URI = "avatar_uri"
     }
 }

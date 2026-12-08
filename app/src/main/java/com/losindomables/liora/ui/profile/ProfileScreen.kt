@@ -37,20 +37,25 @@ import com.losindomables.liora.ui.theme.LioraCoral
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
+    viewModel: ProfileViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val isDark = com.losindomables.liora.ui.theme.isLioraDark()
     val bgColor = if (isDark) LioraBlack else LioraCoral
     val cardColor = if (isDark) Color(0xFF333333) else Color.White
 
-    var profileImageUri by remember { mutableStateOf<Uri?>(null) }
+    val profileImageUri by viewModel.avatarUri.collectAsState()
+    val userName by viewModel.userName.collectAsState()
+    val userEmail by viewModel.userEmail.collectAsState()
+    
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        profileImageUri = uri
+        uri?.let { viewModel.updateAvatar(context, it) }
     }
 
     Scaffold(
@@ -124,12 +129,12 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Vanesa G. Honorato",
+                        text = userName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "vangod.123@gmail.com",
+                        text = userEmail,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.Gray
                     )

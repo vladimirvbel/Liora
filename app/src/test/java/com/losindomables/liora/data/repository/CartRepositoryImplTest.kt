@@ -399,7 +399,9 @@ class CartRepositoryImplTest {
         override val token = MutableStateFlow<String?>(null)
         override val role = MutableStateFlow<String?>(null)
         override val isDarkMode = MutableStateFlow<Boolean?>(null)
+        override val avatarUri = MutableStateFlow<String?>(null)
         override suspend fun setDarkMode(isDark: Boolean) {}
+        override suspend fun setAvatarUri(uri: String) {}
         override suspend fun saveSession(token: String, role: String) {}
         override suspend fun clearSession() {}
     }

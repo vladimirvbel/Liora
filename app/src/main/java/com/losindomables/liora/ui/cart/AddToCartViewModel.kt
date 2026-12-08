@@ -11,7 +11,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Resultado puntual de agregar al carrito, para mostrar snackbar una sola vez. */
-data class AddToCartEvent(val id: Long, val success: Boolean, val textRes: Int)
+data class AddToCartEvent(
+    val id: Long,
+    val success: Boolean,
+    val textRes: Int,
+    val error: Throwable? = null
+)
 
 /**
  * Acción aislada de "agregar al carrito" para el detalle de prenda y el catálogo de cursos,
@@ -44,7 +49,7 @@ class AddToCartViewModel(
         viewModelScope.launch {
             cartRepository.enrollFreeCourse(courseId)
                 .onSuccess { emit(true, com.losindomables.liora.R.string.course_enrolled_ok) }
-                .onFailure { emit(false, it.toCartMessageRes()) }
+                .onFailure { error -> emit(false, error.toCartMessageRes(), error = error) }
             _isAdding.value = false
         }
     }
@@ -55,7 +60,7 @@ class AddToCartViewModel(
         viewModelScope.launch {
             cartRepository.addItem(type = type, itemId = itemId, size = size, quantity = 1)
                 .onSuccess { emit(true, com.losindomables.liora.R.string.cart_added) }
-                .onFailure { emit(false, it.toCartMessageRes()) }
+                .onFailure { error -> emit(false, error.toCartMessageRes(), error = error) }
             _isAdding.value = false
         }
     }
@@ -64,9 +69,9 @@ class AddToCartViewModel(
         _event.value = null
     }
 
-    private fun emit(success: Boolean, textRes: Int) {
+    private fun emit(success: Boolean, textRes: Int, error: Throwable? = null) {
         counter += 1
-        _event.value = AddToCartEvent(counter, success, textRes)
+        _event.value = AddToCartEvent(counter, success, textRes, error)
     }
 
     class Factory(
