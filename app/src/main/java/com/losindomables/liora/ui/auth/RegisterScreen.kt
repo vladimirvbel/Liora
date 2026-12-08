@@ -29,8 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
+import com.losindomables.liora.ui.theme.isLioraDark
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
@@ -109,7 +109,7 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(32.dp))
                 
-                val isDark = isSystemInDarkTheme()
+                val isDark = isLioraDark()
                 val cardColor = if (isDark) Color(0xFF1E1D1D) else Color.White
                 
                 Surface(

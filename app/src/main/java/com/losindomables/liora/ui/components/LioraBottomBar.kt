@@ -3,7 +3,6 @@ package com.losindomables.liora.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -18,6 +17,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.losindomables.liora.ui.theme.isLioraDark
 
 data class BottomNavItem(
     val title: String,
@@ -31,7 +31,7 @@ fun LioraBottomBar(
     currentRoute: String?,
     onItemClick: (String) -> Unit
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isLioraDark()
 
     Surface(
         modifier = Modifier

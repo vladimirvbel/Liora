@@ -25,7 +25,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.losindomables.liora.ui.theme.isLioraDark
 
 /**
  * Campo de contraseña ajustado al diseño de Figma.
@@ -45,7 +45,7 @@ fun LioraPasswordField(
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
     
-    val isDark = isSystemInDarkTheme()
+    val isDark = isLioraDark()
     val containerColor = if (isDark) Color(0xFF333333) else Color(0xFFF7EBEB)
     val inputTextColor = if (isDark) Color.White else Color.Black
 

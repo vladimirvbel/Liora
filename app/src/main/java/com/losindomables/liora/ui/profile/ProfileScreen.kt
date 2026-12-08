@@ -42,7 +42,7 @@ fun ProfileScreen(
     onNavigateToSettings: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val isDark = com.losindomables.liora.ui.theme.isLioraDark()
     val bgColor = if (isDark) LioraBlack else LioraCoral
     val cardColor = if (isDark) Color(0xFF333333) else Color.White
 
