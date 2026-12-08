@@ -9,7 +9,9 @@ interface SessionManager {
     val token: Flow<String?>
     val role: Flow<String?>
     val isDarkMode: Flow<Boolean?>
+    val avatarUri: Flow<String?>
     suspend fun saveSession(token: String, role: String)
     suspend fun setDarkMode(isDark: Boolean)
+    suspend fun setAvatarUri(uri: String)
     suspend fun clearSession()
 }

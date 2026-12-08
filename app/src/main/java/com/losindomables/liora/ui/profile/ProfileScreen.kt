@@ -37,6 +37,7 @@ import com.losindomables.liora.ui.theme.LioraCoral
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
+    viewModel: ProfileViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onLogoutClick: () -> Unit
@@ -45,12 +46,13 @@ fun ProfileScreen(
     val bgColor = if (isDark) LioraBlack else LioraCoral
     val cardColor = if (isDark) Color(0xFF333333) else Color.White
 
-    var profileImageUri by remember { mutableStateOf<Uri?>(null) }
+    val profileImageUri by viewModel.avatarUri.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        profileImageUri = uri
+        uri?.let { viewModel.updateAvatar(context, it) }
     }
 
     Scaffold(
