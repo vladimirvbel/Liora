@@ -23,6 +23,43 @@ class ProfileViewModel(
             initialValue = null
         )
 
+    val userName: StateFlow<String> = sessionManager.token
+        .map { token ->
+            decodeClaim(token, "nombre") ?: decodeClaim(token, "name") ?: "Usuario Liora"
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = "Cargando..."
+        )
+
+    val userEmail: StateFlow<String> = sessionManager.token
+        .map { token ->
+            decodeClaim(token, "sub") ?: decodeClaim(token, "email") ?: "correo@ejemplo.com"
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = "Cargando..."
+        )
+
+    private fun decodeClaim(token: String?, claim: String): String? {
+        if (token == null) return null
+        try {
+            val parts = token.split(".")
+            if (parts.size == 3) {
+                val payload = String(android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE))
+                val jsonObject = org.json.JSONObject(payload)
+                if (jsonObject.has(claim)) {
+                    return jsonObject.getString(claim)
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return null
+    }
+
     fun updateAvatar(context: android.content.Context, uri: Uri) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {

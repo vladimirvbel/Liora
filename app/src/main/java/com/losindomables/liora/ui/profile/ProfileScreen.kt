@@ -47,6 +47,9 @@ fun ProfileScreen(
     val cardColor = if (isDark) Color(0xFF333333) else Color.White
 
     val profileImageUri by viewModel.avatarUri.collectAsState()
+    val userName by viewModel.userName.collectAsState()
+    val userEmail by viewModel.userEmail.collectAsState()
+    
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -126,12 +129,12 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Vanesa G. Honorato",
+                        text = userName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "vangod.123@gmail.com",
+                        text = userEmail,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.Gray
                     )

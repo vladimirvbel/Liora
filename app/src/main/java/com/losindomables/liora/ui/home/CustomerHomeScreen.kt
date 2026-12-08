@@ -84,6 +84,11 @@ fun CustomerHomeScreen(
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val profileViewModel: com.losindomables.liora.ui.profile.ProfileViewModel = viewModel(
+                            factory = com.losindomables.liora.ui.profile.ProfileViewModel.Factory(sessionManager)
+                        )
+                        val avatarUri by profileViewModel.avatarUri.collectAsState()
+
                         Box(
                             modifier = Modifier
                                 .size(64.dp)
@@ -91,11 +96,6 @@ fun CustomerHomeScreen(
                                 .background(Color.LightGray),
                             contentAlignment = Alignment.Center
                         ) {
-                            val profileViewModel: com.losindomables.liora.ui.profile.ProfileViewModel = viewModel(
-                                factory = com.losindomables.liora.ui.profile.ProfileViewModel.Factory(sessionManager)
-                            )
-                            val avatarUri by profileViewModel.avatarUri.collectAsState()
-
                             if (avatarUri != null) {
                                 coil.compose.AsyncImage(
                                     model = avatarUri,
@@ -109,7 +109,9 @@ fun CustomerHomeScreen(
                         }
                         Spacer(Modifier.width(16.dp))
                         Column {
-                            Text("¡Hola, Liora!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            val userName by profileViewModel.userName.collectAsState()
+                            
+                            Text("¡Hola, ${userName.split(" ").first()}!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
                                 "Ver perfil",
                                 style = MaterialTheme.typography.bodySmall,
