@@ -22,13 +22,24 @@ class SessionManagerImpl(context: Context) : SessionManager {
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
 
-    private val sharedPreferences: SharedPreferences = EncryptedSharedPreferences.create(
-        context.applicationContext,
-        "liora_secure_session",
-        masterKey,
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-    )
+    private val sharedPreferences: SharedPreferences = try {
+        createEncryptedPrefs(context)
+    } catch (e: Exception) {
+        // En caso de corrupción o que se pierda la llave en el Android Keystore (AEADBadTagException),
+        // borramos el archivo de preferencias corrupto y lo recreamos.
+        context.applicationContext.deleteSharedPreferences("liora_secure_session")
+        createEncryptedPrefs(context)
+    }
+
+    private fun createEncryptedPrefs(context: Context): SharedPreferences {
+        return EncryptedSharedPreferences.create(
+            context.applicationContext,
+            "liora_secure_session",
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    }
 
     override val token: Flow<String?> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
