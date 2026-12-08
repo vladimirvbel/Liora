@@ -106,37 +106,43 @@ fun ProductDetailScreen(
             if (product != null) {
                 val needsSize = product.sizes.isNotEmpty()
                 Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
-                    Button(
-                        onClick = {
-                            // Sin talla el backend responde 400 INVALID_CART_ITEM; avisamos antes.
-                            if (needsSize && selectedSize == null) {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.cart_select_size_first)
-                                    )
-                                }
-                            } else {
-                                addToCartViewModel.addProduct(product.id, selectedSize)
-                            }
-                        },
-                        enabled = product.stock > 0 && !isAdding,
-                        shape = RoundedCornerShape(24.dp),
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
                             .padding(16.dp)
-                            .height(52.dp)
                     ) {
-                        if (isAdding) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.cart_add_to_cart),
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Button(
+                            onClick = {
+                                // Sin talla el backend responde 400 INVALID_CART_ITEM; avisamos antes.
+                                if (needsSize && selectedSize == null) {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.cart_select_size_first)
+                                        )
+                                    }
+                                } else {
+                                    addToCartViewModel.addProduct(product.id, selectedSize)
+                                }
+                            },
+                            enabled = product.stock > 0 && !isAdding,
+                            shape = RoundedCornerShape(24.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) {
+                            if (isAdding) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.cart_add_to_cart),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }
